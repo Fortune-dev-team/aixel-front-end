@@ -13,8 +13,3 @@ export interface OwnedAttributeItem {
     expiresAt: string;
     status: "Aktif" | "Kadaluarsa";
 }
-
-export interface ProfilToastState {
-    type: "success" | "error";
-    message: string;
-}
