@@ -12,7 +12,7 @@ const links = [
 export default function Navbar() {
     return (
         <nav
-            className="mx-auto flex py-3 w-full  items-center justify-between border-b-1 border-black/80 bg-white px-4 sm:px-6"
+            className="mx-auto flex py-3 w-full fixed top-0 z-50 items-center justify-between border border-black/80 bg-white px-4 sm:px-6"
         >
             <Link
                 href="/"
