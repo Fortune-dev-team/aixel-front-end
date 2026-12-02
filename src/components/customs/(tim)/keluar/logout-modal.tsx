@@ -73,7 +73,7 @@ export function LogoutModal({ isOpen, onClose, onConfirm }: LogoutModalProps) {
                     <Button variant="white" size="sm" onPress={onClose}>
                         Batal
                     </Button>
-                    <Button variant="coral" size="sm" onPress={onConfirm}>
+                    <Button variant="red" size="sm" onPress={onConfirm}>
                         Keluar
                     </Button>
                 </div>
