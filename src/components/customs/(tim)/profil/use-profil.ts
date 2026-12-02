@@ -3,7 +3,10 @@
 import * as React from "react";
 import { toast } from "@heroui/react";
 import { INITIAL_OWNED_ATTRIBUTES, INITIAL_PROFILE_DATA } from "./constants";
-import type { OwnedAttributeItem, TeamProfileForm } from "./interfaces";
+import type {
+    OwnedAttributeItem,
+    TeamProfileForm,
+} from "./interfaces";
 
 export function useProfil() {
     const [formData, setFormData] =
@@ -39,16 +42,12 @@ export function useProfil() {
 
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
-            toast.danger("Perubahan gagal tersimpan.", {
-                description: "Periksa kembali data profil yang masih kosong atau tidak valid.",
-            });
+            toast.danger("Perubahan gagal tersimpan.", { timeout: 4000 });
             return;
         }
 
         setErrors({});
-        toast.success("Perubahan berhasil tersimpan.", {
-            description: "Data profil tim telah diperbarui.",
-        });
+        toast.success("Perubahan berhasil tersimpan.", { timeout: 4000 });
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
