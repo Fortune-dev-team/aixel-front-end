@@ -6,15 +6,40 @@ import { Card, Form, Link } from "@heroui/react";
 import { TextFieldInput } from "../input/text-field-input";
 import { AuthSubmitButton } from "../button/auth-submit-button";
 import PasswordFieldInput from "../input/password-field-input";
-import AuthGoogleButton from "../button/auth-google-button";
+import { authApi, ApiError } from "@/lib/api-client";
 
 export default function LoginPage() {
     const router = useRouter();
     const [email, setEmail] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        router.push("/team/dashboard");
+        setError(null);
+        setIsLoading(true);
+
+        const formData = new FormData(e.currentTarget);
+        const password = String(formData.get("password") ?? "");
+
+        try {
+            const { user } = await authApi.login({ email, password });
+            router.replace(
+                user.role === "ADMIN"
+                    ? "/admin/dashboard"
+                    : user.role === "MENTOR"
+                      ? "/team/permintaan"
+                      : "/team/dashboard",
+            );
+        } catch (cause) {
+            setError(
+                cause instanceof ApiError
+                    ? cause.message
+                    : "Tidak dapat terhubung ke server. Coba lagi.",
+            );
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -48,10 +73,13 @@ export default function LoginPage() {
                             placeholder="Masukkan kata sandi"
                         />
 
-                        <AuthSubmitButton
-                            type="button"
-                            onPress={() => router.push("/team/dashboard")}
-                        />
+                        {error && (
+                            <p role="alert" className="text-xs font-medium text-[#e11d48]">
+                                {error}
+                            </p>
+                        )}
+
+                        <AuthSubmitButton isLoading={isLoading} />
                     </Form>
 
                     <div className="mt-4 flex items-center justify-between text-xs text-neutral-700">
@@ -73,13 +101,6 @@ export default function LoginPage() {
                         </Link>
                     </div>
 
-                    <div className="my-3.5 flex items-center gap-4">
-                        <div className="h-[1px] flex-1 bg-neutral-400" />
-                        <span className="font-mono text-xs text-neutral-600">Atau</span>
-                        <div className="h-[1px] flex-1 bg-neutral-400" />
-                    </div>
-
-                    <AuthGoogleButton onPress={() => router.push("/team/dashboard")} />
                 </Card.Content>
             </Card>
         </main>

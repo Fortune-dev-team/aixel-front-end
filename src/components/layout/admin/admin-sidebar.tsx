@@ -1,5 +1,7 @@
 "use client"
 
+import * as React from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button, Separator } from "@heroui/react"
@@ -18,12 +20,15 @@ import {
 import { cn } from "@/lib/utils"
 import { ADMIN_NAV_ITEMS } from "./constants"
 import type { AdminSidebarProps } from "./interfaces"
+import { LogoutModal } from "@/components/customs/(tim)/keluar/logout-modal"
 
 export function AdminSidebar({ onLogout }: AdminSidebarProps) {
     const pathname = usePathname()
     const { setOpenMobile } = useSidebar()
+    const [isLogoutOpen, setIsLogoutOpen] = useState(false)
 
     return (
+        <>
         <Sidebar
             collapsible="offcanvas"
             className="border-r border-[#0A0A0A]/30 bg-[#FDFCFA]"
@@ -96,12 +101,22 @@ export function AdminSidebar({ onLogout }: AdminSidebarProps) {
                 <Button
                     variant="ghost"
                     size="sm"
-                    onPress={onLogout}
+                    onPress={() => setIsLogoutOpen(true)}
                     className="h-auto w-full cursor-pointer justify-start rounded-lg px-3 py-2 font-sans text-xs font-medium text-[#262626] transition-colors hover:bg-[#EFEFEB]"
                 >
                     Keluar
                 </Button>
             </SidebarFooter>
         </Sidebar>
+
+        <LogoutModal
+            isOpen={isLogoutOpen}
+            onClose={() => setIsLogoutOpen(false)}
+            onConfirm={() => {
+                setIsLogoutOpen(false)
+                onLogout()
+            }}
+        />
+        </>
     )
 }
