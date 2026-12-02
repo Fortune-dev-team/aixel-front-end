@@ -16,7 +16,7 @@ import type {
 } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
-import { CourseToast } from "./widgets/course-toast";
+// import { CourseToast } from "./widgets/course-toast";
 
 function formatIndonesianDateTime(rawValue: string): string {
     if (!rawValue) return "Jumat, 11 Des 2026, 12.12";
@@ -404,7 +404,7 @@ export function Level3Content() {
                 </div>
             )}
 
-            <CourseToast toast={toast} onDismiss={() => setToast(null)} />
+            {/* <CourseToast toast={toast} onDismiss={() => setToast(null)} /> */}
         </div>
     );
 }

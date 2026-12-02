@@ -1,4 +1,4 @@
-import type { ToastType } from "@/components/ui/Toast";
+// import type { ToastType } from "@/components/ui/Toast";
 
 export interface TeamProfileData {
     name: string;
@@ -18,8 +18,8 @@ export interface OwnedAttributeItem {
     status: OwnedAttributeStatus;
 }
 
-export interface ProfilToastState {
-    id: number;
-    type: ToastType;
-    message: string;
-}
+// export interface ProfilToastState {
+//     id: number;
+//     type: ToastType;
+//     message: string;
+// }

@@ -4,7 +4,6 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { InputUpload } from "@/components/ui/input-upload";
 import type { AttributeRenewalItem } from "../interfaces";
 
 interface UploadRenewalModalProps {
@@ -20,10 +19,14 @@ export function UploadRenewalModal({
 }: UploadRenewalModalProps) {
     const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
     const [projectNote, setProjectNote] = React.useState("");
+    const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
     const resetForm = React.useCallback(() => {
         setSelectedFile(null);
         setProjectNote("");
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     }, []);
 
     const handleClose = React.useCallback(() => {
@@ -50,6 +53,14 @@ export function UploadRenewalModal({
             resetForm();
         }
         onSubmit(fileToSend, noteToSend);
+    };
+
+    const handleClearFile = (e: React.MouseEvent<HTMLButtonElement>) => {
+        e.stopPropagation();
+        setSelectedFile(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     };
 
     return (
@@ -100,17 +111,72 @@ export function UploadRenewalModal({
 
                 <div className="mt-4 space-y-4">
                     {/* Input Berkas */}
-                    <FormField
-                        label="Berkas"
-                        htmlFor="renewal-proof-file"
-                        description={selectedFile ? `Terpilih: ${selectedFile.name}` : "Belum ada berkas dipilih."}
-                    >
-                        <InputUpload
-                            id="renewal-proof-file"
-                            size="sm"
-                            buttonText="Pilih berkas"
-                            onFileChange={(files) => setSelectedFile(files?.[0] ?? null)}
-                        />
+                    <FormField label="Berkas" htmlFor="renewal-proof-display">
+                        <div className="group relative flex items-center">
+                            <input
+                                ref={fileInputRef}
+                                id="renewal-proof-file"
+                                type="file"
+                                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                                className="sr-only"
+                            />
+                            <button
+                                type="button"
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-2 z-10 rounded border border-[#0A0A0A] bg-[#EFEFEB] px-2 py-0.5 font-mono text-xs font-medium text-[#0A0A0A] transition-colors group-hover:bg-[#E4E4DF]"
+                            >
+                                Choose File
+                            </button>
+                            <Input
+                                id="renewal-proof-display"
+                                type="text"
+                                size="sm"
+                                readOnly
+                                value={selectedFile?.name ?? ""}
+                                placeholder="No file chosen"
+                                onClick={() => fileInputRef.current?.click()}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        fileInputRef.current?.click();
+                                    } else if (
+                                        (e.key === "Backspace" || e.key === "Delete") &&
+                                        selectedFile
+                                    ) {
+                                        e.preventDefault();
+                                        setSelectedFile(null);
+                                        if (fileInputRef.current) {
+                                            fileInputRef.current.value = "";
+                                        }
+                                    }
+                                }}
+                                className={`cursor-pointer caret-transparent select-none bg-white pl-[112px] ${selectedFile ? "pr-8" : ""
+                                    }`}
+                            />
+                            {selectedFile && (
+                                <button
+                                    type="button"
+                                    onClick={handleClearFile}
+                                    aria-label="Hapus berkas terpilih"
+                                    className="absolute right-2 z-10 cursor-pointer rounded p-0.5 text-[#737373] transition-colors hover:bg-black/5 hover:text-[#0A0A0A]"
+                                >
+                                    <svg
+                                        className="h-3.5 w-3.5"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.2"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M6 18L18 6M6 6l12 12"
+                                        />
+                                    </svg>
+                                </button>
+                            )}
+                        </div>
                     </FormField>
 
                     {/* Input Keterangan Proyek */}
