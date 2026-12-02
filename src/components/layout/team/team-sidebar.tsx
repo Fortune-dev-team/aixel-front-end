@@ -4,7 +4,7 @@ import * as React from "react"
 import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Button, Separator } from "@heroui/react"
 import {
     Sidebar,
@@ -26,13 +26,11 @@ import type { TeamSidebarProps } from "./interfaces"
 export function TeamSidebar({ onLogout }: TeamSidebarProps) {
     const pathname = usePathname()
     const { setOpenMobile } = useSidebar()
-    const router = useRouter()
     const [isLogoutOpen, setIsLogoutOpen] = useState(false)
 
     const handleConfirmLogout = () => {
         setIsLogoutOpen(false)
-        onLogout?.()
-        router.push("/")
+        onLogout()
     }
 
     return (
