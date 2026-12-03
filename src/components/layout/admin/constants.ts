@@ -2,8 +2,8 @@ import type { AdminNavItem } from "./interfaces"
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Basis Pengetahuan", href: "/admin/basis-pengetahuan" },
     { label: "Atribut", href: "/admin/atribut" },
+    { label: "Basis Pengetahuan", href: "/admin/basis-pengetahuan" },
     { label: "Rubrik", href: "/admin/rubrik" },
     { label: "Aturan", href: "/admin/aturan" },
     { label: "Tinjauan Perpanjangan", href: "/admin/tinjauan-perpanjangan" },
