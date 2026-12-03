@@ -12,7 +12,7 @@ const links = [
 export default function Navbar() {
     return (
         <nav
-            className="mx-auto flex py-3 w-full fixed top-0 z-50 items-center justify-between border border-black/80 bg-white px-4 sm:px-6"
+            className="mx-auto flex py-3 w-full sticky top-0 z-50 items-center justify-between border-b border-black/80 bg-white px-4 sm:px-6"
         >
             <Link
                 href="/"
@@ -24,7 +24,7 @@ export default function Navbar() {
                     width={24}
                     height={24}
                 />
-                <span className="font-mono text-lg font-bold  text-[#111111]">
+                <span className="font-mono text-lg font-bold text-[#111111]">
                     Aixel
                 </span>
             </Link>
