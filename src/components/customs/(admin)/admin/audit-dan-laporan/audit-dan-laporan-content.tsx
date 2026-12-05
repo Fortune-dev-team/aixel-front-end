@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { CalendarIcon, ClockIcon, SearchIcon } from "lucide-react";
 
 interface AuditLogItem {
     id: string;
@@ -112,10 +113,10 @@ export function AuditDanLaporanContent() {
     };
 
     return (
-        <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-6 max-w-full mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
                     Audit dan Laporan
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
@@ -135,7 +136,7 @@ export function AuditDanLaporanContent() {
                             </label>
                             <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
-                                    🔍
+                                    <SearchIcon/>
                                 </span>
                                 <input
                                     type="text"
@@ -157,7 +158,7 @@ export function AuditDanLaporanContent() {
                                     className="h-10 w-full rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-black outline-none focus:border-[#ff4a1c]"
                                 />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                                    🕒
+                                    <ClockIcon/>
                                 </span>
                             </div>
                         </div>
@@ -175,7 +176,7 @@ export function AuditDanLaporanContent() {
                                         className="h-10 w-full rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-2 font-mono text-xs text-black outline-none focus:border-[#ff4a1c]"
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                                        📅
+                                        <CalendarIcon/>
                                     </span>
                                 </div>
                                 <div className="relative">
@@ -185,7 +186,7 @@ export function AuditDanLaporanContent() {
                                         className="h-10 w-full rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-2 font-mono text-xs text-black outline-none focus:border-[#ff4a1c]"
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                                        📅
+                                        <CalendarIcon/>
                                     </span>
                                 </div>
                             </div>

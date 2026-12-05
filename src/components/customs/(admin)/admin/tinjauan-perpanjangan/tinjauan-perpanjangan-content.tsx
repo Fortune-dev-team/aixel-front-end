@@ -58,7 +58,7 @@ export function TinjauanPerpanjanganContent() {
     const [rejectTarget, setRejectTarget] = useState<ExtensionReviewItem | null>(null);
     const [page, setPage] = useState(1);
 
-    const ITEMS_PER_PAGE = 3;
+    const ITEMS_PER_PAGE = 5;
     const totalPages = Math.ceil(rows.length / ITEMS_PER_PAGE);
     const startIndex = (page - 1) * ITEMS_PER_PAGE;
     const paginatedData = rows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -142,10 +142,10 @@ export function TinjauanPerpanjanganContent() {
     ];
 
     return (
-        <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-6 max-w-full mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
                     Tinjauan Perpanjangan
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">

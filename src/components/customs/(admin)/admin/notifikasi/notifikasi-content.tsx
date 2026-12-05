@@ -41,9 +41,9 @@ export function AdminNotifikasiContent() {
     };
 
     return (
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <div className="mx-auto flex w-full max-w-full flex-col gap-6">
             <div>
-                <h1 className="font-mono text-2xl font-black tracking-tight text-black md:text-3xl">
+                <h1 className="font-mono text-2xl font-black tracking-tight text-black">
                     Notifikasi
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
