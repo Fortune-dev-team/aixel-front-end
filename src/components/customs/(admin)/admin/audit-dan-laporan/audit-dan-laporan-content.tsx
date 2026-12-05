@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 
@@ -80,6 +81,35 @@ const DATA: AuditLogItem[] = [
 
 export function AuditDanLaporanContent() {
     const [page, setPage] = useState(1);
+
+    const handleExportCsv = () => {
+        const escapeCell = (value: string) =>
+            `"${value.replace(/"/g, '""')}"`;
+
+        const headers = ["Waktu", "Tanggal", "Pelaku", "Perubahan"];
+        const csvLines = [
+            headers.map(escapeCell).join(","),
+            ...DATA.map((row) =>
+                [row.waktu, row.tanggal, row.pelaku, row.perubahan]
+                    .map(escapeCell)
+                    .join(",")
+            ),
+        ];
+
+        const blob = new Blob([csvLines.join("\n")], {
+            type: "text/csv;charset=utf-8;",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", "audit-dan-laporan.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        toast.success("CSV berhasil diekspor.", { timeout: 4000 });
+    };
 
     return (
         <div className="flex flex-col gap-6 max-w-7xl mx-auto">
@@ -173,7 +203,7 @@ export function AuditDanLaporanContent() {
                                 <option value="admin">Admin Aixel</option>
                             </select>
                         </div>
-                        <Button variant="coral" size="md">
+                        <Button variant="coral" size="md" onPress={handleExportCsv}>
                             Ekspor CSV
                         </Button>
                     </div>

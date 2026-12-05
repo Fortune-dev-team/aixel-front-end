@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
@@ -53,23 +54,39 @@ export function AtributContent() {
         currentPage * ITEMS_PER_PAGE
     );
 
-    const handleAddAtribut = ({ nama, kategori }: { nama: string; kategori: string }) => {
+    const handleAddAtribut = ({
+        nama,
+        kategori,
+        level,
+    }: {
+        nama: string;
+        kategori: string;
+        level: 1 | 2 | 3;
+    }) => {
+        const indikatorByLevel: Record<1 | 2 | 3, string> = {
+            1: "L1 konseptual",
+            2: "L1 konseptual · L2 studi kasus",
+            3: "L1 konseptual · L2 studi kasus · L3 wawancara",
+        };
         setRows((prev) => [
             ...prev,
             {
                 id: String(Date.now()),
                 atribut: nama,
                 kategori,
-                level: 3,
-                indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
+                level,
+                indikator: indikatorByLevel[level],
             },
         ]);
+        toast.success(`Atribut "${nama}" berhasil ditambahkan.`, { timeout: 4000 });
     };
 
     const handleDeleteAtribut = () => {
         if (!deleteTarget) return;
+        const deletedName = deleteTarget.atribut;
         setRows((prev) => prev.filter((item) => item.id !== deleteTarget.id));
         setDeleteTarget(null);
+        toast.success(`Atribut "${deletedName}" berhasil dihapus.`, { timeout: 4000 });
     };
 
     const columns: DataTableColumn<AtributItem>[] = [

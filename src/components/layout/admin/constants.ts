@@ -7,7 +7,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     { label: "Rubrik", href: "/admin/rubrik" },
     { label: "Aturan", href: "/admin/aturan" },
     { label: "Tinjauan Perpanjangan", href: "/admin/tinjauan-perpanjangan" },
-    { label: "Pemantauan Penilaian", href: "/admin/pemantauan-penilaian" },
+    // { label: "Pemantauan Penilaian", href: "/admin/pemantauan-penilaian" },
     { label: "Pemilik Atribut", href: "/admin/pemilik-atribut" },
     { label: "Audit dan Laporan", href: "/admin/audit-dan-laporan" },
 ]
