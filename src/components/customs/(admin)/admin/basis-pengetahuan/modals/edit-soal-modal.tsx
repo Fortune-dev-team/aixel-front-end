@@ -109,7 +109,7 @@ function EditSoalModalInner({
     return (
         <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
             <Modal.Backdrop className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0A]/40 p-4">
-                <Modal.Container className="w-full max-w-md">
+                <Modal.Container placement="center" className="flex w-full max-w-md items-center justify-center">
                     <Modal.Dialog className="w-full max-h-[90vh] overflow-y-auto rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 text-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] outline-none">
                         <Modal.Header className="flex flex-col gap-1.5 p-0">
                             <div className="flex items-center justify-between gap-3">

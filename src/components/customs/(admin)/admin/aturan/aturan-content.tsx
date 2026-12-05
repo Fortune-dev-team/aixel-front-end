@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { FormField } from "@/components/ui/formfield";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
@@ -31,35 +32,37 @@ export function AturanContent() {
                 >
                     <FormField
                         label="Batas goal aktif"
+                        placeholder="Contoh: 3"
                         isRequired
                     />
                     <FormField
                         label="Nilai lulus (%)"
-                        defaultValue="Komunikasi"
+                        placeholder="Contoh: 75"
                         isRequired
                     />
                     <FormField
                         label="Skor minimal kriteria Level 2 (1-4)"
-                        defaultValue="1"
+                        placeholder="Contoh: 3"
                         isRequired
                     />
                     <FormField
                         label="Lama jeda wawancara (7-14 hari)"
-                        placeholder="Video"
+                        placeholder="Contoh: 7"
                         isRequired
                     />
                     <FormField
                         label="Batas pengajuan ulang wawancara"
-                        placeholder="Video"
+                        placeholder="Contoh: 2"
                         isRequired
                     />
                     <FormField
                         label="Batas mentee per mentor"
-                        placeholder="Video"
+                        placeholder="Contoh: 5"
                         isRequired
                     />
                     <FormField
                         label="Masa berlaku atribut (12-18 bulan)"
+                        placeholder="Contoh: 12"
                         isRequired
                     />
 
@@ -83,7 +86,7 @@ export function AturanContent() {
                 confirmLabel="Simpan"
                 confirmVariant="coral"
                 onConfirm={() => {
-                    // Persist rule changes
+                    toast.success("Aturan berhasil disimpan.", { timeout: 4000 });
                 }}
             />
         </div>

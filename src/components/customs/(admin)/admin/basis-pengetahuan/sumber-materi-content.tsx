@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,7 @@ export function SumberMateriContent() {
                 aktif: true,
             },
         ]);
+        toast.success("Modul berhasil ditambahkan.", { timeout: 4000 });
     };
 
     const handleAddVideoArtikel = ({
@@ -91,14 +93,17 @@ export function SumberMateriContent() {
                 aktif: true,
             },
         ]);
+        toast.success(`${jenis} berhasil ditambahkan.`, { timeout: 4000 });
     };
 
     const handleConfirmDelete = () => {
         if (!deleteTarget) return;
         if (deleteTarget.aktif) {
             setAktif(deleteTarget.id, false);
+            toast.success("Sumber materi dinonaktifkan.", { timeout: 4000 });
         } else {
             setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
+            toast.success("Sumber materi berhasil dihapus.", { timeout: 4000 });
         }
         setDeleteTarget(null);
     };

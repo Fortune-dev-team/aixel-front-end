@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/formfield";
@@ -30,6 +31,7 @@ export function IntervensiContent() {
         if (!reassignTarget) return;
         setRows((prev) => prev.filter((item) => item.id !== reassignTarget.id));
         setReassignTarget(null);
+        toast.success("Permintaan berhasil dialihkan ke mentor lain.", { timeout: 4000 });
     };
 
     const columns: DataTableColumn<UnresponsiveMentorItem>[] = [

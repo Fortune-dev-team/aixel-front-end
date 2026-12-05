@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
@@ -64,12 +65,15 @@ export function AtributContent() {
                 indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
             },
         ]);
+        toast.success(`Atribut "${nama}" berhasil ditambahkan.`, { timeout: 4000 });
     };
 
     const handleDeleteAtribut = () => {
         if (!deleteTarget) return;
+        const deletedName = deleteTarget.atribut;
         setRows((prev) => prev.filter((item) => item.id !== deleteTarget.id));
         setDeleteTarget(null);
+        toast.success(`Atribut "${deletedName}" berhasil dihapus.`, { timeout: 4000 });
     };
 
     const columns: DataTableColumn<AtributItem>[] = [

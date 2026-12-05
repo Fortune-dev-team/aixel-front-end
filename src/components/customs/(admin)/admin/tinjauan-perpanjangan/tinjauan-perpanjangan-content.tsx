@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,7 @@ export function TinjauanPerpanjanganContent() {
                 item.id === id ? { ...item, status: "Diterima" } : item
             )
         );
+        toast.success("Perpanjangan atribut disetujui.", { timeout: 4000 });
     };
 
     const handleReject = () => {
@@ -84,6 +86,7 @@ export function TinjauanPerpanjanganContent() {
             )
         );
         setRejectTarget(null);
+        toast.success("Penolakan perpanjangan terkirim.", { timeout: 4000 });
     };
 
     const columns: DataTableColumn<ExtensionReviewItem>[] = [
