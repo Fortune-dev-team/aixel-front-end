@@ -1,8 +1,8 @@
 "use client"
 
 import { Card } from "@heroui/react"
-import { DEFAULT_RUBRIK_ITEMS, RUBRIK_LEVEL_COLUMNS } from "../constants"
-import type { RubrikAspekItem, RubrikLevelColumn } from "../interfaces"
+import { DEFAULT_RUBRIK_ITEMS, RUBRIK_LEVEL_COLUMNS } from "../../input-hasil/constants"
+import type { RubrikAspekItem, RubrikLevelColumn } from "../../input-hasil/interfaces"
 
 interface RubrikTableCardProps {
     items?: RubrikAspekItem[]

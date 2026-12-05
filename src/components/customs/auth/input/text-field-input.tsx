@@ -37,17 +37,20 @@ export function TextFieldInput({
     errorClassName = "",
     inputProps,
     isInvalid,
+    isRequired,
     ...textFieldProps
 }: TextFieldInputProps) {
     return (
         <TextField
-            isInvalid={isInvalid ?? Boolean(errorMessage)}
-            className={`flex flex-col gap-1.5 ${className}`}
+            isRequired={isRequired}
+            isInvalid={isInvalid ?? (errorMessage ? true : undefined)}
+            className={`group flex w-full flex-col gap-1.5 ${className}`}
             {...textFieldProps}
         >
             <div className="flex items-baseline gap-1.5">
                 <Label
-                    className={`font-mono text-sm font-bold text-black after:ml-0.5 after:text-[#e11d48] ${labelClassName}`}
+                    isRequired={isRequired}
+                    className={`font-mono text-sm font-bold text-black after:ml-0.5 after:text-[#e11d48] group-data-[invalid=true]:text-[#e11d48] ${labelClassName}`}
                 >
                     {label}
                 </Label>
@@ -58,7 +61,7 @@ export function TextFieldInput({
 
             <Input
                 placeholder={placeholder}
-                className={`h-11 w-full rounded-lg border-[1.5px] border-black bg-white px-3.5 text-sm text-black placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${inputClassName}`}
+                className={`h-11 w-full rounded-lg border-[1.5px] border-black bg-white px-3.5 text-sm text-black placeholder:text-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black group-data-[invalid=true]:!border-[#e11d48] group-data-[invalid=true]:focus-visible:!outline-[#e11d48] ${inputClassName}`}
                 {...inputProps}
             />
 
