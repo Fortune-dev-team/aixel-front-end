@@ -46,6 +46,7 @@ export function TesAwalTable({ rows }: TesAwalTableProps) {
             ariaLabel="Hasil Tes Awal Atribut Tim"
             columns={columns}
             rows={rows}
+            pageSize={5}
             className="w-full"
         />
     )

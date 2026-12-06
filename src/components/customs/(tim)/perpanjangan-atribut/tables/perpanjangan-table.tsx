@@ -126,6 +126,7 @@ export function PerpanjanganTable({
             ariaLabel="Tabel Perpanjangan Atribut"
             columns={columns}
             rows={items}
+            pageSize={5}
             className="w-full"
         />
     );

@@ -35,6 +35,7 @@ export function OwnedAttributesTable({ data }: OwnedAttributesTableProps) {
                 ariaLabel="Tabel atribut dimiliki"
                 columns={columns}
                 rows={data}
+                pageSize={5}
             />
         </section>
     );

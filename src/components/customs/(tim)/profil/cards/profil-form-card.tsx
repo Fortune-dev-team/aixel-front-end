@@ -24,7 +24,7 @@ export function ProfilFormCard({
         <form
             onSubmit={onSubmit}
             noValidate
-            className="w-full max-w-xl rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]"
+            className="w-full rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]"
         >
             <div className="space-y-4">
                 <FormField label="Nama" htmlFor="profil-name" error={errors.name}>

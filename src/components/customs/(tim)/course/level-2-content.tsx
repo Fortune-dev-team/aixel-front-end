@@ -177,6 +177,7 @@ export function Level2Content() {
                             ariaLabel="Tabel rubrik penilaian AI"
                             columns={RUBRIC_COLUMNS}
                             rows={isPassed ? LEVEL2_PASSED_RUBRIC : LEVEL2_FAILED_RUBRIC}
+                            pageSize={5}
                         />
 
                         <p className="mt-3 font-sans text-xs text-[#6B6B6B]">

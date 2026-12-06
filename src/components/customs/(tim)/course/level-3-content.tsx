@@ -8,9 +8,9 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { LEVEL3_MENTORS } from "./constants";
+import { toast } from "@heroui/react";
 import type {
     CourseMentor,
-    CourseToastState,
     InterviewBooking,
     InterviewStatus,
 } from "./interfaces";
@@ -89,14 +89,6 @@ export function Level3Content() {
         React.useState<CourseMentor | null>(null);
     const [dateTimeInput, setDateTimeInput] = React.useState("2026-12-11T12:12");
     const [booking, setBooking] = React.useState<InterviewBooking | null>(null);
-    const [toast, setToast] = React.useState<CourseToastState | null>(null);
-
-    const showToast = React.useCallback(
-        (type: "success" | "error", message: string) => {
-            setToast({ id: Date.now(), type, message });
-        },
-        []
-    );
 
     const handleOpenScheduleModal = (mentor: CourseMentor) => {
         setSelectedMentor(mentor);
@@ -106,7 +98,9 @@ export function Level3Content() {
         if (!selectedMentor) return;
 
         if (!dateTimeInput.trim()) {
-            showToast("error", "Gagal mengirim pengajuan.");
+            toast.danger("Gagal mengirim pengajuan.", {
+                timeout: 4000,
+            });
             return;
         }
 
@@ -121,7 +115,9 @@ export function Level3Content() {
             status: "waiting",
         });
         setSelectedMentor(null);
-        showToast("success", "Pengajuan terkirim.");
+        toast.success("Pengajuan terkirim.", {
+            timeout: 4000,
+        });
     };
 
     const handleSimulateMentorResponse = (nextStatus: InterviewStatus) => {
@@ -404,7 +400,6 @@ export function Level3Content() {
                 </div>
             )}
 
-            {/* <CourseToast toast={toast} onDismiss={() => setToast(null)} /> */}
         </div>
     );
 }
