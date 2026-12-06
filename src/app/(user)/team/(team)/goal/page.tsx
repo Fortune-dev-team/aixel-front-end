@@ -1,7 +1,5 @@
-import { GoalContent } from "@/components/customs/(tim)/goal/goal-content"
+import { redirect } from "next/navigation";
 
-export default function TeamGoalPage() {
-    return <GoalContent />
+export default function GoalPage() {
+    redirect("/team/course");
 }
-
-//Bismillah bisa
