@@ -19,6 +19,7 @@ export interface ButtonProps {
     leftIcon?: ReactNode;
     rightIcon?: ReactNode;
     isIconOnly?: boolean;
+    disabled?: boolean;
     children?: ReactNode;
     onPress?: () => void;
     className?: string;
@@ -46,6 +47,7 @@ export const Button = ({
     leftIcon,
     rightIcon,
     isIconOnly = false,
+    disabled = false,
     children,
     onPress,
     className = "",
@@ -58,6 +60,7 @@ export const Button = ({
     return (
         <HeroUIButton
             onPress={onPress}
+            isDisabled={disabled}
             className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${iconOnlyStyles} ${className}`}
         >
             {leftIcon && <span className="shrink-0">{leftIcon}</span>}
