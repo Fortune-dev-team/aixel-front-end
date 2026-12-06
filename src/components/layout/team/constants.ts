@@ -7,7 +7,7 @@ export const TEAM_NAV_GROUPS: TeamNavGroup[] = [
             { label: "Dashboard", href: "/team/dashboard" },
             { label: "Course", href: "/team/course" },
             { label: "Schedule", href: "/team/schedule" },
-            { label: "Hasil", href: "/team/hasil" },
+            { label: "Sertifikat", href: "/team/hasil" },
             { label: "Perpanjangan Atribut", href: "/team/perpanjangan-atribut" },
             { label: "Profil", href: "/team/profil" },
         ],
