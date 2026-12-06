@@ -136,3 +136,103 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+.level3-certificate {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1122px;
+  aspect-ratio: 297 / 210;
+  margin-inline: auto;
+}
+
+.level3-certificate > div:first-child {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 3vw, 3rem);
+}
+
+.level3-certificate > div:first-child > * {
+  margin-top: 0;
+}
+
+.level3-certificate > div:last-child {
+  flex: 0 0 12px;
+  height: 12px;
+  min-height: 12px;
+}
+
+@media screen and (max-width: 640px) {
+  .level3-certificate {
+    aspect-ratio: auto;
+    min-height: 420px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-level3-certificate > *:not(#level3-print-root) {
+    display: none !important;
+  }
+
+  body.printing-level3-certificate #level3-print-root {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 281mm !important;
+    height: 194mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  body.printing-level3-certificate #level3-print-root #level3-certificate {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 281mm !important;
+    height: 194mm !important;
+    min-height: 194mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 2px solid #0A0A0A !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-level3-certificate #level3-print-root #level3-certificate > div:first-child {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 12mm 10mm !important;
+  }
+
+  body.printing-level3-certificate #level3-print-root #level3-certificate > div:first-child > * {
+    margin-top: 0 !important;
+  }
+
+  body.printing-level3-certificate #level3-print-root #level3-certificate > div:last-child {
+    flex: 0 0 6mm !important;
+    height: 6mm !important;
+    min-height: 6mm !important;
+  }
+}

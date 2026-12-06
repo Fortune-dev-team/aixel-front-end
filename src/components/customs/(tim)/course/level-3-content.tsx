@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Chip, type ChipVariant } from "@/components/ui/Chip";
 import { cn } from "@/lib/utils";
 import type { CertificateData } from "../hasil/interfaces";
-import { CertificateModal } from "../hasil/modals/certificate-modal";
 import { CheckCircle2 } from "lucide-react";
 import {
     FieldError,
@@ -66,8 +65,6 @@ export function Level3Content() {
     const [certificate, setCertificate] =
     React.useState<CertificateData | null>(null);
 
-    const [isCertificateOpen, setIsCertificateOpen] =
-        React.useState(false);
 
     const handleOpenScheduleModal = (mentor: CourseMentor) => {
         setSelectedMentor(mentor);
@@ -130,6 +127,35 @@ export function Level3Content() {
             });
         }
     };
+
+    const handleDownloadCertificate = () => {
+        const source = document.getElementById("level3-certificate");
+        if (!source) return;
+
+        const previousTitle = document.title;
+
+        // Create an isolated print container.
+        const printRoot = document.createElement("div");
+        printRoot.id = "level3-print-root";
+
+        // Copy only the certificate.
+        printRoot.appendChild(source.cloneNode(true));
+
+        document.body.appendChild(printRoot);
+        document.body.classList.add("printing-level3-certificate");
+
+        document.title = `Sertifikat-${certificate?.attributeTitle ?? selectedGoal.title}`;
+
+        const cleanup = () => {
+            document.body.classList.remove("printing-level3-certificate");
+            printRoot.remove();
+            document.title = previousTitle;
+        };
+
+        window.addEventListener("afterprint", cleanup, { once: true });
+
+        window.print();
+    };
     const badge = booking ? getStatusBadge(booking.status) : null;
 
     return (
@@ -183,41 +209,102 @@ export function Level3Content() {
                                     )}
                                 </div>
 
-                                <div className="mt-4 rounded-lg border-2 border-[#0A0A0A] bg-white p-5 text-center">
-                                    <CheckCircle2
-                                        size={40}
-                                        className="mx-auto text-emerald-600"
-                                    />
+                                {certificate && (
+                                    <div className="mt-4">
+                                        {/* Dokumen Sertifikat */}
+                                        <div
+                                            id="level3-certificate"
+                                            className="level3-certificate overflow-hidden rounded-lg border-2 border-[#0A0A0A] bg-[#FDFCFA]"
+                                        >
+                                            <div className="p-5 sm:p-8">
+                                                {/* Header */}
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <span className="font-heading text-lg font-extrabold">
+                                                        Aixel
+                                                    </span>
 
-                                    <h3 className="mt-3 font-mono text-sm font-bold text-[#0A0A0A]">
-                                        Selamat! Anda lulus Level 3.
-                                    </h3>
+                                                    <div className="text-right">
+                                                        <p className="font-sans text-[10px] text-[#6B6B6B]">
+                                                            Nomor sertifikat
+                                                        </p>
+                                                        <p className="font-mono text-xs font-bold">
+                                                            {certificate.certificateNumber}
+                                                        </p>
+                                                    </div>
+                                                </div>
 
-                                    <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-                                        Sertifikat atribut {selectedGoal.title} telah diterbitkan.
-                                    </p>
+                                                {/* Isi sertifikat */}
+                                                <div className="mt-8 text-center">
+                                                    <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#6B6B6B]">
+                                                        Sertifikat Atribut
+                                                    </p>
 
-                                    {certificate && (
-                                        <div className="mt-4 border-t border-[#0A0A0A]/15 pt-4">
-                                            <p className="font-mono text-xs font-bold text-[#0A0A0A]">
-                                                {certificate.attributeTitle}
-                                            </p>
+                                                    <h2 className="mt-3 font-heading text-xl font-extrabold sm:text-2xl">
+                                                        {certificate.recipientName}
+                                                    </h2>
 
-                                            <p className="mt-1 font-sans text-[11px] text-[#6B6B6B]">
-                                                No. {certificate.certificateNumber}
-                                            </p>
+                                                    <p className="mt-3 font-sans text-xs text-[#6B6B6B]">
+                                                        Telah dinyatakan memiliki atribut
+                                                    </p>
 
+                                                    <div className="mx-auto mt-4 max-w-sm rounded-lg border-2 border-[#0A0A0A] bg-white px-5 py-3 shadow-[2px_2px_0_0_#0A0A0A]">
+                                                        <p className="font-mono text-base font-bold">
+                                                            {certificate.attributeTitle}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Informasi sertifikat */}
+                                                <div className="mt-8 grid grid-cols-3 gap-2 border-t border-[#0A0A0A]/20 pt-5 text-center">
+                                                    <div>
+                                                        <p className="font-sans text-[10px] text-[#6B6B6B]">
+                                                            Ditetapkan mentor
+                                                        </p>
+                                                        <p className="mt-1 font-mono text-[11px] font-bold">
+                                                            {certificate.mentorName}
+                                                        </p>
+                                                    </div>
+
+                                                    <div>
+                                                        <p className="font-sans text-[10px] text-[#6B6B6B]">
+                                                            Tanggal lulus
+                                                        </p>
+                                                        <p className="mt-1 font-mono text-[11px] font-bold">
+                                                            {certificate.passedDate}
+                                                        </p>
+                                                    </div>
+
+                                                    <div>
+                                                        <p className="font-sans text-[10px] text-[#6B6B6B]">
+                                                            Berlaku sampai
+                                                        </p>
+                                                        <p className="mt-1 font-mono text-[11px] font-bold">
+                                                            {certificate.validUntil}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <p className="mt-6 text-center font-sans text-[10px] text-[#6B6B6B]">
+                                                    Atribut berlaku 1 tahun dan dapat diperpanjang
+                                                    dengan ikut kembali proyek terkait.
+                                                </p>
+                                            </div>
+
+                                            <div className="h-3 border-t-2 border-[#0A0A0A] bg-[repeating-conic-gradient(#0A0A0A_0%_25%,transparent_0%_50%)] bg-[length:12px_12px]" />
+                                        </div>
+
+                                        {/* Tombol unduh */}
+                                        <div className="mt-4 flex justify-end print:hidden">
                                             <Button
                                                 variant="coral"
                                                 size="sm"
-                                                className="mt-4"
-                                                onPress={() => setIsCertificateOpen(true)}
+                                                onPress={handleDownloadCertificate}
                                             >
-                                                Lihat Sertifikat
+                                                Unduh Sertifikat
                                             </Button>
                                         </div>
-                                    )}
-                                </div>
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <div>
@@ -408,10 +495,6 @@ export function Level3Content() {
                     </div>
                 </div>
             )}
-            <CertificateModal
-                certificate={isCertificateOpen ? certificate : null}
-                onClose={() => setIsCertificateOpen(false)}
-            />
 
         </div>
     );
