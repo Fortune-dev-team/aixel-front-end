@@ -1,22 +1,28 @@
 "use client"
 
 import { Card } from "@heroui/react"
-import { mapDetailToRows } from "../constants"
-import type { KandidatRingkasanDetail } from "../interfaces"
+import { X } from "lucide-react"
+import { mapDetailToRows } from "../../permintaan/constants"
+import type { KandidatRingkasanDetail } from "../../permintaan/interfaces"
 
 interface RingkasanTableCardProps {
     detail: KandidatRingkasanDetail | null
     isLoading?: boolean
+    showHeader?: boolean
+    onClose?: () => void
 }
 
 export function RingkasanTableCard({
     detail,
     isLoading = false,
+    showHeader = false,
+    onClose,
 }: RingkasanTableCardProps) {
     const rows = detail ? mapDetailToRows(detail) : []
 
     return (
         <Card className="w-full overflow-hidden rounded-xl border-[1.5px] border-[#0A0A0A] bg-[#FDFCFA] p-0 text-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A]">
+
             <Card.Content className="p-0">
                 <div className="w-full overflow-x-auto">
                     <table className="w-full border-collapse text-left">
@@ -47,7 +53,7 @@ export function RingkasanTableCard({
                                         colSpan={2}
                                         className="px-4 py-6 text-center font-mono text-xs text-[#525252]"
                                     >
-                                        Pilih kandidat pada dropdown di atas untuk melihat ringkasan.
+                                        Data ringkasan kandidat belum tersedia.
                                     </td>
                                 </tr>
                             ) : (
