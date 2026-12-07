@@ -20,6 +20,12 @@ const CERTIFICATE_PRINT_STYLES = `
         justify-content: center;
     }
 
+    .certificate-frame {
+        width: 281mm !important;
+        max-width: none !important;
+        margin: 0 auto !important;
+    }
+
     *,
     *::before,
     *::after {
@@ -39,9 +45,9 @@ const CERTIFICATE_PRINT_STYLES = `
         margin: 0 auto !important;
         padding: 0 !important;
         overflow: hidden !important;
-        border: 2px solid #0A0A0A !important;
+        border: 0.18em solid #0A0A0A !important;
         border-radius: 0 !important;
-        box-shadow: 8px 8px 0 #0A0A0A !important;
+        box-shadow: 0.72em 0.72em 0 #0A0A0A !important;
         background: #FDFCFA !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
@@ -50,9 +56,9 @@ const CERTIFICATE_PRINT_STYLES = `
     }
 
     .certificate-checkerboard {
-        height: calc(2em + 2px) !important;
-        min-height: calc(2em + 2px) !important;
-        font-size: clamp(11px, 1.3cqw, 16px) !important;
+        height: 2.18em !important;
+        min-height: 2.18em !important;
+        font-size: inherit !important;
     }
 `;
 
@@ -74,9 +80,10 @@ export function printCertificateDocument(
     )
         .map((stylesheet) => stylesheet.outerHTML)
         .join("\n");
+    const rootClasses = document.documentElement.className;
 
     printFrame.srcdoc = `<!doctype html>
-        <html>
+        <html class="${rootClasses}">
             <head>
                 <meta charset="utf-8" />
                 <title></title>
@@ -86,7 +93,7 @@ export function printCertificateDocument(
             <body>${certificateElement.outerHTML}</body>
         </html>`;
 
-    printFrame.onload = () => {
+    printFrame.onload = async () => {
         const printWindow = printFrame.contentWindow;
         const printDocument = printFrame.contentDocument;
 
@@ -95,6 +102,7 @@ export function printCertificateDocument(
             throw new Error("Unable to open the certificate print document.");
         }
 
+        await printDocument.fonts.ready;
         printDocument.title = `Sertifikat-${certificate.attributeTitle}`;
         printWindow.addEventListener(
             "afterprint",
