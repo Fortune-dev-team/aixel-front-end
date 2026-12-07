@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import { toast } from "@heroui/react";
+import React, { useEffect, useState } from "react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
@@ -10,116 +9,8 @@ import type { SoalItem } from "./interfaces";
 import { DetailSoalModal } from "./modals/detail-soal-modal";
 import { EditSoalModal } from "./modals/edit-soal-modal";
 import { GenerateSoalModal } from "./modals/generate-soal-modal";
-
-const INITIAL_DATA: SoalItem[] = [
-    {
-        id: "1",
-        soal: "Rekan tidak paham pesan Anda. Apa yang Anda lakukan?",
-        jawaban: "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-        pilihan: [
-            "Mengulang dengan suara lebih keras",
-            "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-            "Melanjutkan ke topik berikutnya",
-        ],
-        atribut: "Komunikasi",
-        level: 1,
-        aktif: true,
-        modul: "Dasar Presentasi Efektif",
-    },
-    {
-        id: "2",
-        soal: "Rekan tidak paham pesan Anda. Apa langkah berikutnya?",
-        jawaban: "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-        pilihan: [
-            "Mengulang dengan suara lebih keras",
-            "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-            "Melanjutkan ke topik berikutnya",
-        ],
-        atribut: "Komunikasi",
-        level: 1,
-        aktif: true,
-        modul: "Dasar Presentasi Efektif",
-    },
-    {
-        id: "3",
-        soal: "Dua rekan berselisih soal prioritas dan deadline proyek tinggal tiga hari. Jelaskan langkah Anda terkait Komunikasi. Sertakan alasan, dampak, dan tindak lanjut.",
-        jawaban: "Esai, dinilai AI dengan rubrik",
-        atribut: "Komunikasi",
-        level: 2,
-        aktif: true,
-        modul: "Dasar Presentasi Efektif",
-    },
-    {
-        id: "4",
-        soal: "Rekan tidak paham pesan Anda. Bagaimana menyampaikannya ulang?",
-        jawaban: "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-        pilihan: [
-            "Mengulang dengan suara lebih keras",
-            "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-            "Melanjutkan ke topik berikutnya",
-        ],
-        atribut: "Komunikasi",
-        level: 1,
-        aktif: true,
-        modul: "Dasar Presentasi Efektif",
-    },
-    {
-        id: "5",
-        soal: "Rekan tidak paham pesan Anda. Apa yang perlu diperbaiki?",
-        jawaban: "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-        pilihan: [
-            "Mengulang dengan suara lebih keras",
-            "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-            "Melanjutkan ke topik berikutnya",
-        ],
-        atribut: "Komunikasi",
-        level: 1,
-        aktif: false,
-        modul: "Dasar Presentasi Efektif",
-    },
-    {
-        id: "6",
-        soal: "Bagaimana Anda menangani konflik prioritas dalam tim?",
-        jawaban: "Berdasarkan tujuan bersama dan data",
-        pilihan: [
-            "Berdasarkan tujuan bersama dan data",
-            "Mengikuti pendapat senior",
-            "Menunda keputusan",
-        ],
-        atribut: "Kepemimpinan",
-        level: 2,
-        aktif: true,
-        modul: "Dasar Kepemimpinan",
-    },
-    {
-        id: "7",
-        soal: "Anda harus memecah masalah besar. Langkah pertama Anda?",
-        jawaban: "Mengidentifikasi akar masalah",
-        pilihan: [
-            "Mengidentifikasi akar masalah",
-            "Langsung mencoba solusi",
-            "Menunggu instruksi",
-        ],
-        atribut: "Problem Solving",
-        level: 1,
-        aktif: true,
-        modul: "Root Cause Analysis",
-    },
-    {
-        id: "8",
-        soal: "Tim menolak perubahan proses baru. Bagaimana Anda merespons?",
-        jawaban: "Menjelaskan manfaat dan melibatkan tim",
-        pilihan: [
-            "Menjelaskan manfaat dan melibatkan tim",
-            "Memaksa perubahan",
-            "Membatalkan perubahan",
-        ],
-        atribut: "Kepemimpinan",
-        level: 2,
-        aktif: false,
-        modul: "Dasar Kepemimpinan",
-    },
-];
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 const truncate = (text: string, max: string) => (
     <span title={text} className={`block truncate ${max}`}>
@@ -128,7 +19,13 @@ const truncate = (text: string, max: string) => (
 );
 
 export function BankSoalContent() {
-    const [rows, setRows] = useState<SoalItem[]>(INITIAL_DATA);
+    const [rows, setRows] = useState<SoalItem[]>([]);
+    const [scopes, setScopes] = useState<Array<{
+        attributeName: string;
+        attributeId: string;
+        level: 1 | 2;
+        levelId: string;
+    }>>([]);
     const [detailTarget, setDetailTarget] = useState<SoalItem | null>(null);
     const [editTarget, setEditTarget] = useState<SoalItem | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<SoalItem | null>(null);
@@ -146,32 +43,144 @@ export function BankSoalContent() {
         }
     };
 
-    const handleToggleAktif = (id: string, aktif: boolean) => {
-        setRows((list) => list.map((r) => (r.id === id ? { ...r, aktif } : r)));
-        setDetailTarget((prev) => (prev && prev.id === id ? { ...prev, aktif } : prev));
-    };
+    useEffect(() => {
+        let active = true;
+        const loadQuestions = async () => {
+            const attributes = await api.attributes.list<Array<{ id: string; name: string }>>();
+            const details = await Promise.all(
+                attributes.map((attribute) =>
+                    api.attributes.getById<{
+                        levels: Array<{ id: string; level_number: number }>;
+                    }>({ pathParams: { id: attribute.id } }),
+                ),
+            );
+            const requests = details.flatMap((detail, index) =>
+                detail.levels
+                    .filter((level) => level.level_number === 1 || level.level_number === 2)
+                    .map(async (level) => {
+                        const questions = await api.questionBank.list<{
+                            data: Array<{
+                                id: string;
+                                stem: string;
+                                context_md?: string | null;
+                                status: string;
+                                question_type: string;
+                                options: Array<{ optionText: string; isCorrect: boolean }>;
+                            }>;
+                        }>({ pathParams: { levelId: level.id } });
+                        return {
+                            attribute: attributes[index],
+                            level,
+                            questions: questions.data,
+                        };
+                    }),
+            );
+            const loaded = await Promise.all(requests);
+            if (!active) return;
+            setScopes(
+                loaded.map(({ attribute, level }) => ({
+                    attributeName: attribute.name,
+                    attributeId: attribute.id,
+                    level: level.level_number as 1 | 2,
+                    levelId: level.id,
+                })),
+            );
+            setRows(
+                loaded.flatMap(({ attribute, level, questions }) =>
+                    questions.map((question) => {
+                        const correctOption = question.options.find((option) => option.isCorrect);
+                        return {
+                            id: question.id,
+                            soal: question.stem,
+                            jawaban: correctOption?.optionText ?? question.context_md ?? "Esai, dinilai AI dengan rubrik",
+                            pilihan: question.options.map((option) => option.optionText),
+                            atribut: attribute.name,
+                            level: level.level_number as 1 | 2,
+                            aktif: question.status === "APPROVED",
+                            modul: question.context_md ?? undefined,
+                        };
+                    }),
+                ),
+            );
+        };
+        void loadQuestions().catch(reportAdminApiError);
+        return () => {
+            active = false;
+        };
+    }, []);
 
-    const handleSaveEdit = (updated: SoalItem) => {
-        setRows((list) => list.map((r) => (r.id === updated.id ? updated : r)));
-        setEditTarget(null);
-        toast.success("Soal berhasil diperbarui.", { timeout: 4000 });
-    };
-
-    const handleConfirmDelete = () => {
-        if (!deleteTarget) return;
-        if (deleteTarget.aktif) {
-            handleToggleAktif(deleteTarget.id, false);
-            toast.success("Soal dinonaktifkan.", { timeout: 4000 });
-        } else {
-            setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
-            toast.success("Soal berhasil dihapus.", { timeout: 4000 });
+    const handleToggleAktif = async (id: string, aktif: boolean) => {
+        try {
+            if (aktif) {
+                await api.questionBank.approve({ pathParams: { id } });
+            } else {
+                await api.questionBank.retire({ pathParams: { id } });
+            }
+            setRows((list) => list.map((r) => (r.id === id ? { ...r, aktif } : r)));
+            setDetailTarget((prev) => (prev && prev.id === id ? { ...prev, aktif } : prev));
+        } catch (error) {
+            reportAdminApiError(error);
         }
-        setDeleteTarget(null);
     };
 
-    const handleApproveGenerated = (generated: SoalItem[]) => {
-        setRows((list) => [...generated, ...list]);
-        toast.success(`${generated.length} soal berhasil ditambahkan ke Bank Soal.`, { timeout: 4000 });
+    const handleSaveEdit = async (updated: SoalItem) => {
+        try {
+            await api.questionBank.update({
+                pathParams: { id: updated.id },
+                body: {
+                    stem: updated.soal,
+                    contextMd: updated.fotoPendukung ?? updated.modul,
+                },
+            });
+            if (editTarget?.aktif !== updated.aktif) {
+                if (updated.aktif) {
+                    await api.questionBank.approve({ pathParams: { id: updated.id } });
+                } else {
+                    await api.questionBank.retire({ pathParams: { id: updated.id } });
+                }
+            }
+            setRows((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+            setEditTarget(null);
+        } catch (error) {
+            reportAdminApiError(error);
+        }
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deleteTarget) return;
+        try {
+            await api.questionBank.retire({ pathParams: { id: deleteTarget.id } });
+            setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
+            setDeleteTarget(null);
+        } catch (error) {
+            reportAdminApiError(error);
+        }
+    };
+
+    const handleGeneratePreview = async (
+        { atribut, level }: { atribut: string; level: 1 | 2 },
+        signal: AbortSignal,
+    ) => {
+        const scope = scopes.find((item) => item.attributeName === atribut && item.level === level);
+        if (!scope) throw new Error(`Level ${level} untuk atribut ${atribut} tidak ditemukan.`);
+        const response = await api.questionBank.generate<{
+            questions: Array<{ id: string; stem: string; options: string[]; correctAnswer: string; contextMd?: string | null }>;
+        }>({
+            body: { attributeId: scope.attributeId, levelId: scope.levelId, purpose: "LEVEL_ASSESSMENT", count: 5 },
+            signal,
+        });
+        const savedItems = response.questions.map((question) => ({
+            id: question.id,
+            soal: question.stem,
+            jawaban: question.correctAnswer,
+            pilihan: question.options,
+            atribut,
+            level,
+            aktif: true,
+            modul: question.contextMd ?? undefined,
+        }));
+        setRows((list) => [...savedItems, ...list]);
+        return savedItems;
     };
 
     const columns: DataTableColumn<SoalItem>[] = [
@@ -276,7 +285,8 @@ export function BankSoalContent() {
             <GenerateSoalModal
                 isOpen={isGenerateOpen}
                 onOpenChange={setIsGenerateOpen}
-                onApprove={handleApproveGenerated}
+                atributOptions={Array.from(new Set(scopes.map((scope) => scope.attributeName)))}
+                onGenerate={handleGeneratePreview}
             />
 
             <ConfirmModal

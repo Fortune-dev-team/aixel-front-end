@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "@heroui/react";
 import { Card } from "@/components/ui/card";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { ReasonModal } from "../widgets/reason-modal";
 import { SertifikatModal } from "./modals/sertifikat-modal";
 import { TetapkanPemilikModal } from "./modals/tetapkan-pemilik-modal";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface AttributeOwnerItem {
     id: string;
@@ -17,65 +19,18 @@ interface AttributeOwnerItem {
     asal: string;
     lulus: string;
     berlakuSampai: string;
-    statusMentor: "Aktif" | "Belum diundang";
+    statusMentor: "Aktif" | "Belum diundang" | "Menunggu jawaban";
 }
 
-const INITIAL_DATA: AttributeOwnerItem[] = [
-    {
-        id: "1",
-        anggota: "Budi Santoso",
-        atribut: "Komunikasi",
-        asal: "Ditetapkan Admin",
-        lulus: "05 Des 2025",
-        berlakuSampai: "05 Des 2026",
-        statusMentor: "Aktif",
-    },
-    {
-        id: "2",
-        anggota: "Admin Aixel",
-        atribut: "Komunikasi",
-        asal: "Lulus wawancara",
-        lulus: "01 Okt 2026",
-        berlakuSampai: "01 Okt 2027",
-        statusMentor: "Belum diundang",
-    },
-    {
-        id: "3",
-        anggota: "Rani Kusuma",
-        atribut: "Problem Solving",
-        asal: "Ditetapkan Admin",
-        lulus: "12 Nov 2025",
-        berlakuSampai: "12 Nov 2026",
-        statusMentor: "Aktif",
-    },
-    {
-        id: "4",
-        anggota: "Fajar Nugroho",
-        atribut: "Kepemimpinan",
-        asal: "Lulus wawancara",
-        lulus: "20 Nov 2025",
-        berlakuSampai: "20 Nov 2026",
-        statusMentor: "Belum diundang",
-    },
-    {
-        id: "5",
-        anggota: "Tia Anggraini",
-        atribut: "Komunikasi",
-        asal: "Ditetapkan Admin",
-        lulus: "05 Jan 2026",
-        berlakuSampai: "05 Jan 2027",
-        statusMentor: "Aktif",
-    },
-];
-
 export function PemilikAtributContent() {
-    const [rows, setRows] = useState<AttributeOwnerItem[]>(INITIAL_DATA);
+    const [rows, setRows] = useState<AttributeOwnerItem[]>([]);
+    const [users, setUsers] = useState<Array<{ id: string; fullName: string }>>([]);
+    const [attributes, setAttributes] = useState<Array<{ id: string; name: string }>>([]);
     const [filterAtribut, setFilterAtribut] = useState("");
     const [filterStatus, setFilterStatus] = useState("");
     const [isAssignOpen, setIsAssignOpen] = useState(false);
     const [revokeTarget, setRevokeTarget] = useState<AttributeOwnerItem | null>(null);
     const [sertifikatTarget, setSertifikatTarget] = useState<AttributeOwnerItem | null>(null);
-    const [invitedIds, setInvitedIds] = useState<Record<string, boolean>>({});
     const [page, setPage] = useState(1);
 
     const filteredRows = rows.filter((row) => {
@@ -89,9 +44,61 @@ export function PemilikAtributContent() {
     });
 
     const ITEMS_PER_PAGE = 5;
-    const totalPages = Math.ceil(filteredRows.length / ITEMS_PER_PAGE);
+    const totalPages = Math.max(1, Math.ceil(filteredRows.length / ITEMS_PER_PAGE));
     const startIndex = (page - 1) * ITEMS_PER_PAGE;
     const paginatedData = filteredRows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+    useEffect(() => {
+        let active = true;
+        Promise.all([
+            api.adminMemberAttributes.list<Array<{
+                id: string;
+                origin: string;
+                achieved_at: string | null;
+                expires_at: string | null;
+                is_accepting_mentees: boolean;
+                mentor_invitation_status: string;
+                Users_user_id?: { id: string; full_name: string } | null;
+                Attributes_attribute_id?: { id: string; name: string } | null;
+            }>>(),
+            api.users.findAll<Array<{ id: string; fullName: string; role: string }>>(),
+            api.attributes.list<Array<{ id: string; name: string }>>(),
+        ])
+            .then(([items, allUsers, allAttributes]) => {
+                if (!active) return;
+                setUsers(
+                    allUsers
+                        .filter((user) => user.role.toLowerCase() === "team")
+                        .map(({ id, fullName }) => ({ id, fullName })),
+                );
+                setAttributes(allAttributes.map(({ id, name }) => ({ id, name })));
+                setRows(
+                    items.map((item) => ({
+                        id: item.id,
+                        anggota: item.Users_user_id?.full_name ?? "Anggota",
+                        atribut: item.Attributes_attribute_id?.name ?? "Atribut",
+                        asal: item.origin === "ADMIN_APPOINTED" ? "Ditetapkan Admin" : "Lulus wawancara",
+                        lulus: item.achieved_at
+                            ? new Date(item.achieved_at).toLocaleDateString("id-ID")
+                            : "-",
+                        berlakuSampai: item.expires_at
+                            ? new Date(item.expires_at).toLocaleDateString("id-ID")
+                            : "-",
+                        statusMentor:
+                            item.is_accepting_mentees ||
+                            item.mentor_invitation_status === "ACCEPTED"
+                                ? "Aktif"
+                                : item.mentor_invitation_status === "INVITED"
+                                  ? "Menunggu jawaban"
+                                  : "Belum diundang",
+                    })),
+                );
+            })
+            .catch(reportAdminApiError);
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const handlePageChange = (newPage: number) => {
         if (newPage >= 1 && newPage <= totalPages) {
@@ -99,40 +106,85 @@ export function PemilikAtributContent() {
         }
     };
 
-    const handleAssign = ({ anggota, atribut }: { anggota: string; atribut: string }) => {
-        setRows((prev) => [
-            ...prev,
-            {
-                id: String(Date.now()),
-                anggota,
-                atribut,
-                asal: "Ditetapkan Admin",
-                lulus: "28 Nov 2026",
-                berlakuSampai: "28 Nov 2027",
-                statusMentor: "Belum diundang",
-            },
-        ]);
-        toast.success(`${anggota} ditetapkan sebagai pemilik atribut ${atribut}.`, { timeout: 4000 });
+    const handleAssign = async ({ anggota, atribut }: { anggota: string; atribut: string }) => {
+        const user = users.find((item) => item.fullName === anggota);
+        const attribute = attributes.find((item) => item.name === atribut);
+        if (!user || !attribute) {
+            reportAdminApiError(new Error("Anggota atau atribut yang dipilih tidak ditemukan."));
+            return;
+        }
+        try {
+            await api.adminMemberAttributes.assign({
+                body: { user_id: user.id, attribute_id: attribute.id },
+            });
+            const refreshed = await api.adminMemberAttributes.list<Array<{
+                id: string;
+                origin: string;
+                achieved_at: string | null;
+                expires_at: string | null;
+                is_accepting_mentees: boolean;
+                mentor_invitation_status: string;
+                Users_user_id?: { full_name: string } | null;
+                Attributes_attribute_id?: { name: string } | null;
+            }>>();
+            setRows(
+                refreshed.map((item) => ({
+                    id: item.id,
+                    anggota: item.Users_user_id?.full_name ?? "Anggota",
+                    atribut: item.Attributes_attribute_id?.name ?? "Atribut",
+                    asal: item.origin === "ADMIN_APPOINTED" ? "Ditetapkan Admin" : "Lulus wawancara",
+                    lulus: item.achieved_at ? new Date(item.achieved_at).toLocaleDateString("id-ID") : "-",
+                    berlakuSampai: item.expires_at ? new Date(item.expires_at).toLocaleDateString("id-ID") : "-",
+                    statusMentor:
+                        item.is_accepting_mentees || item.mentor_invitation_status === "ACCEPTED"
+                            ? "Aktif"
+                            : item.mentor_invitation_status === "INVITED"
+                              ? "Menunggu jawaban"
+                              : "Belum diundang",
+                })),
+            );
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
-    const handleRevoke = () => {
+    const handleRevoke = async (reason: string) => {
         if (!revokeTarget) return;
-        const targetAnggota = revokeTarget.anggota;
-        setRows((prev) =>
-            prev.map((item) =>
-                item.id === revokeTarget.id
-                    ? { ...item, statusMentor: "Belum diundang" }
-                    : item
-            )
-        );
-        setRevokeTarget(null);
-        toast.success(`Status mentor ${targetAnggota} dicabut.`, { timeout: 4000 });
+        try {
+            await api.adminMemberAttributes.updateMentorAvailability({
+                pathParams: { id: revokeTarget.id },
+                body: { is_accepting_mentees: false, reason },
+            });
+            setRows((prev) =>
+                prev.map((item) =>
+                    item.id === revokeTarget.id
+                        ? { ...item, statusMentor: "Belum diundang" }
+                        : item,
+                ),
+            );
+            setRevokeTarget(null);
+        } catch (error) {
+            reportAdminApiError(error);
+            return false;
+        }
     };
 
-    const handleInvite = (row: AttributeOwnerItem) => {
-        if (invitedIds[row.id]) return;
-        setInvitedIds((prev) => ({ ...prev, [row.id]: true }));
-        toast.success("Berhasil diundang", { timeout: 4000 });
+    const handleInvite = async (row: AttributeOwnerItem) => {
+        const reason = window.prompt(`Alasan mengundang ${row.anggota} menjadi mentor?`);
+        if (reason === null) return;
+        try {
+            await api.adminMemberAttributes.updateMentorAvailability({
+                pathParams: { id: row.id },
+                body: { is_accepting_mentees: true, reason },
+            });
+            setRows((prev) =>
+                prev.map((item) =>
+                    item.id === row.id ? { ...item, statusMentor: "Menunggu jawaban" } : item,
+                ),
+            );
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
     const columns: DataTableColumn<AttributeOwnerItem>[] = [
@@ -156,7 +208,15 @@ export function PemilikAtributContent() {
             label: "Status mentor",
             align: "left",
             render: (row) => (
-                <Chip variant={row.statusMentor === "Aktif" ? "green" : "neutral"}>
+                <Chip
+                    variant={
+                        row.statusMentor === "Aktif"
+                            ? "green"
+                            : row.statusMentor === "Menunggu jawaban"
+                              ? "amber"
+                              : "neutral"
+                    }
+                >
                     {row.statusMentor}
                 </Chip>
             ),
@@ -174,13 +234,8 @@ export function PemilikAtributContent() {
                     >
                         Cabut status
                     </Button>
-                ) : (
-                    <Button
-                        variant="coral"
-                        size="sm"
-                        disabled={Boolean(invitedIds[row.id])}
-                        onPress={() => handleInvite(row)}
-                    >
+                ) : row.statusMentor === "Menunggu jawaban" ? null : (
+                    <Button variant="coral" size="sm" onPress={() => void handleInvite(row)}>
                         Undang
                     </Button>
                 ),
@@ -320,6 +375,8 @@ export function PemilikAtributContent() {
             <TetapkanPemilikModal
                 isOpen={isAssignOpen}
                 onOpenChange={setIsAssignOpen}
+                anggotaOptions={users.map((user) => user.fullName)}
+                atributOptions={attributes.map((attribute) => attribute.name)}
                 onSubmit={handleAssign}
             />
 

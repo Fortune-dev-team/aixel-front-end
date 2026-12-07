@@ -1,37 +1,115 @@
 "use client";
 
-import React, { useState } from "react";
-import { toast } from "@heroui/react";
+import React, { useEffect, useState } from "react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/formfield";
 import { ConfirmModal } from "../widgets/confirm-modal";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface UnresponsiveMentorItem {
     id: string;
     mentor: string;
     permintaan: string;
     menunggu: string;
+    menteeId: string;
+    mentorId: string;
 }
 
-const INITIAL_DATA: UnresponsiveMentorItem[] = [
-    {
-        id: "1",
-        mentor: "Nadia Putri",
-        permintaan: "Tia Anggraini",
-        menunggu: "5 hari",
-    },
-];
-
 export function IntervensiContent() {
-    const [rows, setRows] = useState<UnresponsiveMentorItem[]>(INITIAL_DATA);
+    const [rows, setRows] = useState<UnresponsiveMentorItem[]>([]);
     const [reassignTarget, setReassignTarget] = useState<UnresponsiveMentorItem | null>(null);
+    const [result, setResult] = useState("");
+    const [decision, setDecision] = useState("");
+    const [reason, setReason] = useState("");
 
-    const handleReassign = () => {
+    useEffect(() => {
+        let active = true;
+        api.adminInterventions.getUnresponsiveMentorRequests<{
+            data: Array<{
+                id: string;
+                created_at: string;
+                Users_mentee_id?: { id: string; full_name: string } | null;
+                Users_mentor_id?: { id: string; full_name: string } | null;
+            }>;
+        }>()
+            .then((requests) => {
+                if (!active) return;
+                setRows(
+                    requests.data.map((item) => ({
+                        id: item.id,
+                        mentor: item.Users_mentor_id?.full_name ?? "Mentor",
+                        permintaan: item.Users_mentee_id?.full_name ?? "Anggota",
+                        menunggu: `${Math.max(
+                            0,
+                            Math.floor(
+                                (Date.now() - new Date(item.created_at).getTime()) /
+                                    (24 * 60 * 60 * 1000),
+                            ),
+                        )} hari`,
+                        menteeId: item.Users_mentee_id?.id ?? "",
+                        mentorId: item.Users_mentor_id?.id ?? "",
+                    })),
+                );
+            })
+            .catch(reportAdminApiError);
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const handleReassign = async () => {
         if (!reassignTarget) return;
-        setRows((prev) => prev.filter((item) => item.id !== reassignTarget.id));
-        setReassignTarget(null);
-        toast.success("Permintaan berhasil dialihkan ke mentor lain.", { timeout: 4000 });
+        const newMentorId = window.prompt("Masukkan ID mentor pengganti.");
+        if (!newMentorId) return;
+        const reason = window.prompt("Masukkan alasan pengalihan mentor.");
+        if (!reason) return;
+        try {
+            await api.adminInterventions.reassignMentor({
+                pathParams: { id: reassignTarget.id },
+                body: { new_mentor_id: newMentorId, reason },
+            });
+            setRows((prev) => prev.filter((item) => item.id !== reassignTarget.id));
+            setReassignTarget(null);
+        } catch (error) {
+            reportAdminApiError(error);
+        }
+    };
+
+    const handleCorrection = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!result || !decision || !reason.trim()) {
+            reportAdminApiError(new Error("Lengkapi hasil, keputusan, dan alasan koreksi."));
+            return;
+        }
+        const target = window.prompt("Masukkan ID attempt atau evaluasi yang dikoreksi.");
+        if (!target) return;
+        const correctionReason = reason.trim();
+        try {
+            if (window.confirm("Koreksi ini untuk hasil attempt? Pilih Batal untuk evaluasi wawancara.")) {
+                await api.adminInterventions.correctAttempt({
+                    pathParams: { attemptId: target },
+                    body: {
+                        passed: result === "lulus",
+                        feedback_summary: decision === "setuju" ? "Disetujui admin." : "Ditolak admin.",
+                        reason: correctionReason,
+                    },
+                });
+            } else {
+                await api.adminInterventions.correctEvaluation({
+                    pathParams: { evaluationId: target },
+                    body: {
+                        decision: result === "lulus" ? "PASSED" : "FAILED",
+                        notes: decision === "setuju" ? "Disetujui admin." : "Ditolak admin.",
+                        reason: correctionReason,
+                    },
+                });
+            }
+            setReason("");
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
     const columns: DataTableColumn<UnresponsiveMentorItem>[] = [
@@ -84,13 +162,13 @@ export function IntervensiContent() {
                     Koreksi Hasil Manual
                 </h2>
                 <div className="max-w-md rounded-2xl border-2 border-black bg-white p-6 shadow-[4px_4px_0_0_#111111]">
-                    <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4">
+                    <form onSubmit={handleCorrection} className="flex flex-col gap-4">
                         {/* Hasil */}
                         <div className="flex flex-col gap-1">
                             <label className="font-mono text-xs font-bold text-black">
                                 Hasil <span className="text-[#e5484d]">*</span>
                             </label>
-                            <select className="h-10 rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-zinc-600 outline-none focus:border-[#ff4a1c]">
+                            <select value={result} onChange={(event) => setResult(event.target.value)} className="h-10 rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-zinc-600 outline-none focus:border-[#ff4a1c]">
                                 <option value="">Select option</option>
                                 <option value="lulus">Lulus</option>
                                 <option value="tidak-lulus">Tidak Lulus</option>
@@ -102,7 +180,7 @@ export function IntervensiContent() {
                             <label className="font-mono text-xs font-bold text-black">
                                 Keputusan baru <span className="text-[#e5484d]">*</span>
                             </label>
-                            <select className="h-10 rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-zinc-600 outline-none focus:border-[#ff4a1c]">
+                            <select value={decision} onChange={(event) => setDecision(event.target.value)} className="h-10 rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-zinc-600 outline-none focus:border-[#ff4a1c]">
                                 <option value="">Select option</option>
                                 <option value="setuju">Setuju</option>
                                 <option value="tolak">Tolak</option>
@@ -112,11 +190,13 @@ export function IntervensiContent() {
                         {/* Alasan */}
                         <FormField
                             label="Alasan"
+                            value={reason}
+                            onChange={setReason}
                             isRequired
                         />
 
                         <div className="pt-2">
-                            <Button variant="coral" size="md">
+                            <Button variant="coral" size="md" type="submit">
                                 Simpan Koreksi
                             </Button>
                         </div>

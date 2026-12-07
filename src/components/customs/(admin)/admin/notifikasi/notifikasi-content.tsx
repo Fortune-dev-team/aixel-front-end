@@ -6,36 +6,45 @@ import { Button } from "@/components/ui/button";
 import { NotifikasiItemCard } from "@/components/customs/(tim)/notification/cards/notification-item-card";
 import { EmptyNotifikasiCard } from "@/components/customs/(tim)/notification/cards/empty-card";
 import type { NotifikasiItem } from "@/components/customs/(tim)/notification/interfaces";
-
-const INITIAL_ADMIN_NOTIFICATIONS: NotifikasiItem[] = [
-    {
-        id: "adm-notif-1",
-        pesan: "Nadia Putri belum merespons permintaan wawancara Tia Anggraini selama 5 hari.",
-        waktu: "10 menit lalu",
-        isRead: false,
-    },
-    {
-        id: "adm-notif-2",
-        pesan: "Raka Mahendra mengajukan perpanjangan atribut Kepemimpinan dan menunggu tinjauan.",
-        waktu: "2 jam lalu",
-        isRead: false,
-    },
-    {
-        id: "adm-notif-3",
-        pesan: "Draf rubrik Level Mandiri untuk atribut Kepemimpinan siap direview dan disetujui.",
-        waktu: "1 hari lalu",
-        isRead: true,
-    },
-];
+import { api } from "@/lib/api";
+import { getNotifications, mapNotification } from "@/lib/role-data";
 
 export function AdminNotifikasiContent() {
-    const [items, setItems] = React.useState<NotifikasiItem[]>(INITIAL_ADMIN_NOTIFICATIONS);
+    const [items, setItems] = React.useState<NotifikasiItem[]>([]);
 
-    const handleDismiss = (id: string) => {
+    React.useEffect(() => {
+        const controller = new AbortController();
+        void getNotifications(controller.signal)
+            .then((notifications) => {
+                if (!controller.signal.aborted) {
+                    setItems(notifications.map(mapNotification));
+                }
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    toast.danger(error instanceof Error ? error.message : "Gagal memuat notifikasi.", { timeout: 4000 });
+                }
+            });
+        return () => controller.abort();
+    }, []);
+
+    const handleDismiss = async (id: string) => {
+        try {
+            await api.notifications.markAsRead({ pathParams: { id } });
+        } catch (error) {
+            toast.danger(error instanceof Error ? error.message : "Gagal memperbarui notifikasi.", { timeout: 4000 });
+            return;
+        }
         setItems((prev) => prev.filter((item) => item.id !== id));
     };
 
-    const handleMarkAllRead = () => {
+    const handleMarkAllRead = async () => {
+        try {
+            await api.notifications.markAllAsRead();
+        } catch (error) {
+            toast.danger(error instanceof Error ? error.message : "Gagal memperbarui notifikasi.", { timeout: 4000 });
+            return;
+        }
         setItems((prev) => prev.map((item) => ({ ...item, isRead: true })));
         toast.success("Semua notifikasi ditandai sudah dibaca.", { timeout: 4000 });
     };

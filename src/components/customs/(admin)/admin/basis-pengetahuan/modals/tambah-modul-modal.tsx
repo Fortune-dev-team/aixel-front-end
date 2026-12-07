@@ -17,7 +17,7 @@ export interface TambahModulModalProps {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     atributOptions: string[];
-    onSubmit: (data: { judul: string; atribut: string; fileName: string }) => void;
+    onSubmit: (data: { judul: string; atribut: string; fileName: string; file: File }) => void;
 }
 
 export function TambahModulModal({
@@ -29,6 +29,7 @@ export function TambahModulModal({
     const [judul, setJudul] = React.useState("");
     const [atribut, setAtribut] = React.useState(atributOptions[0] ?? "");
     const [fileName, setFileName] = React.useState("");
+    const [file, setFile] = React.useState<File | null>(null);
     const [errors, setErrors] = React.useState<{
         judul?: string;
         atribut?: string;
@@ -41,6 +42,7 @@ export function TambahModulModal({
             setJudul("");
             setAtribut(atributOptions[0] ?? "");
             setFileName("");
+            setFile(null);
             setErrors({});
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
@@ -53,14 +55,15 @@ export function TambahModulModal({
         const nextErrors: { judul?: string; atribut?: string; file?: string } = {};
         if (!judul.trim()) nextErrors.judul = "Judul modul wajib diisi.";
         if (!atribut) nextErrors.atribut = "Pilih atribut terlebih dahulu.";
-        if (!fileName) nextErrors.file = "Berkas modul wajib dipilih.";
+        if (!fileName || !file) nextErrors.file = "Berkas modul wajib dipilih.";
 
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
             return;
         }
 
-        onSubmit({ judul: judul.trim(), atribut, fileName });
+        if (!file) return;
+        onSubmit({ judul: judul.trim(), atribut, fileName, file });
         handleOpenChange(false);
     };
 
@@ -149,6 +152,7 @@ export function TambahModulModal({
                                         onChange={(e) => {
                                             const f = e.target.files?.[0];
                                             setFileName(f ? f.name : "");
+                                            setFile(f ?? null);
                                             if (errors.file) setErrors((prev) => ({ ...prev, file: undefined }));
                                         }}
                                         className="sr-only"

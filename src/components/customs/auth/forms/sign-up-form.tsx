@@ -7,27 +7,22 @@ import { TextFieldInput } from "../input/text-field-input";
 import PasswordFieldInput from "../input/password-field-input";
 import { AuthSubmitButton } from "../button/auth-submit-button";
 import AuthGoogleButton from "../button/auth-google-button";
+import { authApi, ApiError } from "@/lib/api-client";
 
 export default function SignUpForm() {
+    const router = useRouter();
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-    const router = useRouter();
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setError(null);
 
         const formData = new FormData(e.currentTarget);
-        const password = formData.get("password") as string;
-        const confirmPassword = formData.get("confirmPassword") as string;
-        
-        try {
-            router.push("/team/dashboard");
-        } finally {
-            setIsLoading(false);
-        }
+        const password = String(formData.get("password") ?? "");
+        const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
         if (password.length < 8) {
             setError("Kata sandi minimal 8 karakter.");
@@ -39,7 +34,30 @@ export default function SignUpForm() {
             return;
         }
 
-        console.log("Submitting:", { fullName, email, password });
+        setIsLoading(true);
+        try {
+            const { user } = await authApi.register({
+                fullName,
+                email,
+                password,
+                confirmPassword,
+            });
+            router.replace(
+                user.role === "ADMIN"
+                    ? "/admin/dashboard"
+                    : user.role === "MENTOR"
+                      ? "/team/permintaan"
+                      : "/team/dashboard",
+            );
+        } catch (cause) {
+            setError(
+                cause instanceof ApiError
+                    ? cause.message
+                    : "Tidak dapat terhubung ke server. Coba lagi.",
+            );
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -91,7 +109,7 @@ export default function SignUpForm() {
                             <p className="text-xs font-medium text-[#e11d48]">{error}</p>
                         )}
 
-                        <AuthSubmitButton label="Daftar" isLoading={isLoading}/>
+                        <AuthSubmitButton label="Daftar" isLoading={isLoading} />
                     </Form>
 
                     <div className="mt-4 flex items-center justify-center text-xs text-neutral-700">

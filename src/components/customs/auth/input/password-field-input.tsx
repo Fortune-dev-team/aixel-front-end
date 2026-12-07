@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { TextField, Label, InputGroup, FieldError } from '@heroui/react';
-import { Lock, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface PasswordFieldInputProps {
     label: string;
@@ -13,7 +13,7 @@ interface PasswordFieldInputProps {
     startIcon?: React.ReactNode;
 }
 
-export default function PasswordFieldInput({ label, name, placeholder, showForgotLink, startIcon }: PasswordFieldInputProps) {
+export default function PasswordFieldInput({ label, name, placeholder, showForgotLink }: PasswordFieldInputProps) {
 
     const [isVisible, setIsVisible] = useState(false);
     const toggleVisibility = () => setIsVisible(!isVisible);
@@ -36,6 +36,7 @@ export default function PasswordFieldInput({ label, name, placeholder, showForgo
             >
 
                 <InputGroup.Input
+                    name={name}
                     type={isVisible ? 'text' : 'password'}
                     placeholder={placeholder}
                     className='w-full bg-transparent text-sm text-black placeholder:text-neutral-400 outline-none'

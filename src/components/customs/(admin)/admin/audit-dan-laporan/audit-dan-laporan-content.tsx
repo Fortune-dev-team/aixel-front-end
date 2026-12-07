@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "../widgets/table-pagination";
 import { CalendarIcon, ClockIcon, SearchIcon } from "lucide-react";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface AuditLogItem {
     id: string;
@@ -83,41 +85,82 @@ const DATA: AuditLogItem[] = [
 
 export function AuditDanLaporanContent() {
     const [page, setPage] = useState(1);
+    const [rows, setRows] = useState<AuditLogItem[]>(DATA);
+    const [total, setTotal] = useState(DATA.length);
+    const [isServerPaginated, setIsServerPaginated] = useState(false);
+    const [exporting, setExporting] = useState(false);
     const ITEMS_PER_PAGE = 5;
-    const totalPages = Math.max(1, Math.ceil(DATA.length / ITEMS_PER_PAGE));
+    const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
     const currentPage = Math.min(page, totalPages);
-    const paginatedData = DATA.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-    );
+    const paginatedData = isServerPaginated
+        ? rows
+        : rows.slice(
+              (currentPage - 1) * ITEMS_PER_PAGE,
+              currentPage * ITEMS_PER_PAGE
+          );
 
-    const handleExportCsv = () => {
-        const escapeCell = (value: string) =>
-            `"${value.replace(/"/g, '""')}"`;
+    useEffect(() => {
+        let active = true;
+        api.adminAudit
+            .findAll<{
+                total: number;
+                data: Array<{
+                    id: string;
+                    created_at: string;
+                    action: string;
+                    reason: string | null;
+                    Users_actor_id?: { full_name?: string } | null;
+                }>;
+            }>({ query: { page, limit: ITEMS_PER_PAGE } })
+            .then((result) => {
+                if (!active) return;
+                setTotal(result.total);
+                setIsServerPaginated(true);
+                setRows(
+                    result.data.map((item) => {
+                        const date = new Date(item.created_at);
+                        return {
+                            id: item.id,
+                            waktu: date.toLocaleTimeString("id-ID", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                            }),
+                            tanggal: date.toLocaleDateString("id-ID"),
+                            pelaku: item.Users_actor_id?.full_name ?? "Admin",
+                            perubahan: item.reason ?? item.action,
+                        };
+                    }),
+                );
+            })
+            .catch(reportAdminApiError);
 
-        const headers = ["Waktu", "Tanggal", "Pelaku", "Perubahan"];
-        const csvLines = [
-            headers.map(escapeCell).join(","),
-            ...DATA.map((row) =>
-                [row.waktu, row.tanggal, row.pelaku, row.perubahan]
-                    .map(escapeCell)
-                    .join(",")
-            ),
-        ];
+        return () => {
+            active = false;
+        };
+    }, [page]);
 
-        const blob = new Blob([csvLines.join("\n")], {
-            type: "text/csv;charset=utf-8;",
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", "audit-dan-laporan.csv");
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        toast.success("CSV berhasil diekspor.", { timeout: 4000 });
+    const handleExport = async () => {
+        if (exporting) return;
+        setExporting(true);
+        try {
+            const job = await api.adminAudit.createExport<{ id: string }>({
+                body: { export_type: "CSV", filters: { page, limit: ITEMS_PER_PAGE } },
+            });
+            const status = await api.adminAudit.getExport<{
+                status?: string;
+                file_key?: string | null;
+            }>({ pathParams: { id: job.id } });
+            if (status.status === "COMPLETED" && status.file_key) {
+                await api.adminAudit.downloadExport({
+                    pathParams: { id: job.id },
+                });
+            }
+            toast.success("CSV berhasil diekspor.", { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
@@ -212,7 +255,12 @@ export function AuditDanLaporanContent() {
                                 <option value="admin">Admin Aixel</option>
                             </select>
                         </div>
-                        <Button variant="coral" size="md" onPress={handleExportCsv}>
+                        <Button
+                            variant="coral"
+                            size="md"
+                            onPress={handleExport}
+                            isDisabled={exporting}
+                        >
                             Ekspor CSV
                         </Button>
                     </div>
@@ -221,7 +269,7 @@ export function AuditDanLaporanContent() {
 
             {/* Results Counter */}
             <p className="font-sans text-xs text-zinc-700">
-                Menampilkan {paginatedData.length} dari {DATA.length} catatan, 10 Jan 2026 sampai 20 Mar 2026, semua pelaku.
+                Menampilkan {paginatedData.length} dari {total} catatan, 10 Jan 2026 sampai 20 Mar 2026, semua pelaku.
             </p>
 
             {/* Table */}
