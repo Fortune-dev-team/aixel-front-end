@@ -138,7 +138,7 @@ export function SumberMateriContent() {
             key: "aktif",
             label: "Status",
             align: "left",
-            render: (row) => <Chip variant={row.aktif ? "green" : "red"}>{row.aktif ? "Aktif" : "Nonaktif"}</Chip>,
+            render: (row) => <Chip className="min-w-20" variant={row.aktif ? "green" : "red"}>{row.aktif ? "Aktif" : "Nonaktif"}</Chip>,
         },
         {
             key: "id",
