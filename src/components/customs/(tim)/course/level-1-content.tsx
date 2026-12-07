@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { AnswerOption } from "@/components/ui/answer-option";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/Chip";
@@ -10,9 +11,22 @@ import { StepBadge } from "@/components/ui/stepbadge";
 import { LEVEL1_QUIZ_SETS } from "./constants";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
-import { CheckCircle2, Heart } from "lucide-react";
 
 type Level1Step = "materi" | "latihan" | "hasil";
+
+function FeedbackCat() {
+  return (
+    <div aria-hidden="true" className="relative mx-auto h-28 w-28 overflow-hidden">
+      <Image
+        src="/assets/images/landing-page/hero-image.png"
+        alt=""
+        width={2568}
+        height={1592}
+        className="absolute left-1/2 top-1/2 h-[165%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2"
+      />
+    </div>
+  );
+}
 
 export function Level1Content() {
   const router = useRouter();
@@ -32,19 +46,6 @@ export function Level1Content() {
 
   const [feedback, setFeedback] = React.useState<AnswerFeedback>(null);
 
-  const [isChecking, setIsChecking] = React.useState(false);
-  const feedbackTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
-
-  React.useEffect(() => {
-    return () => {
-      if (feedbackTimer.current) {
-        clearTimeout(feedbackTimer.current);
-      }
-    };
-  }, []);
-
   const questions = LEVEL1_QUIZ_SETS[quizSetIndex % LEVEL1_QUIZ_SETS.length];
   const [questionIndex, setQuestionIndex] = React.useState(0);
 
@@ -52,26 +53,11 @@ export function Level1Content() {
   const isLastQuestion = questionIndex === questions.length - 1;
 
   const handleCheckAnswer = () => {
-    if (!answers[currentQuestion.id] || isChecking) return;
+    if (!answers[currentQuestion.id] || feedback) return;
 
-    setIsChecking(true);
-
-    const isCorrect =
-        answers[currentQuestion.id] === currentQuestion.correctOptionId;
-
+    const isCorrect = answers[currentQuestion.id] === currentQuestion.correctOptionId;
     setFeedback(isCorrect ? "correct" : "incorrect");
-feedbackTimer.current = setTimeout(() => {
-  setFeedback(null);
-  setIsChecking(false);
-  feedbackTimer.current = null;
-
-  if (isLastQuestion) {
-    handleFinishQuiz();
-  } else {
-    setQuestionIndex((prev) => prev + 1);
-  }
-}, 1300);
-};
+  };
 
   const handleStartQuiz = () => {
     if (progress.level1 === "active") {
@@ -99,19 +85,25 @@ feedbackTimer.current = setTimeout(() => {
     setStep("hasil");
   };
 
-  const handleRetryNewQuestions = () => {
-    if (feedbackTimer.current) {
-      clearTimeout(feedbackTimer.current);
-      feedbackTimer.current = null;
-    }
+  const handleContinue = () => {
+    if (!feedback) return;
 
+    setFeedback(null);
+
+    if (isLastQuestion) {
+      handleFinishQuiz();
+    } else {
+      setQuestionIndex((prev) => prev + 1);
+    }
+  };
+
+  const handleRetryNewQuestions = () => {
     setQuizSetIndex((prev) => prev + 1);
     setAnswers({});
     setQuestionIndex(0);
     setScoreResult(null);
     setStep("latihan");
     setFeedback(null);
-    setIsChecking(false);
   };
 
   const headerTitle =
@@ -136,42 +128,38 @@ feedbackTimer.current = setTimeout(() => {
 
       {feedback && (
         <div
-          role="status"
-          aria-live="assertive"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
           <div
-            className={`w-full max-w-xs rounded-2xl border-2 border-[#0A0A0A] p-6 text-center shadow-[4px_4px_0_0_#0A0A0A] motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in duration-200 ${
-              feedback === "correct" ? "bg-emerald-50" : "bg-amber-50"
-            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="answer-feedback-title"
+            aria-describedby="answer-feedback-description"
+            className="w-full max-w-xs rounded-2xl border border-[#0A0A0A] bg-white p-6 text-center shadow-[5px_5px_0_0_#0A0A0A] motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in duration-200"
           >
-            {feedback === "correct" ? (
-              <>
-                <CheckCircle2
-                  size={48}
-                  className="mx-auto text-emerald-600"
-                />
-                <h3 className="mt-3 font-mono text-lg font-bold text-emerald-800">
-                  Benar!
-                </h3>
-                <p className="mt-1 text-sm text-emerald-700">
-                  Pertahankan, kamu hebat!
-                </p>
-              </>
-            ) : (
-              <>
-                <Heart
-                  size={48}
-                  className="mx-auto text-amber-600 motion-safe:animate-pulse"
-                />
-                <h3 className="mt-3 font-mono text-lg font-bold text-amber-800">
-                  Tetap semangat!
-                </h3>
-                <p className="mt-1 text-sm text-amber-700">
-                  Tidak apa-apa, terus belajar!
-                </p>
-              </>
-            )}
+            <FeedbackCat />
+            <h3
+              id="answer-feedback-title"
+              className="mt-2 font-sans text-lg font-bold text-[#0A0A0A]"
+            >
+              {feedback === "correct" ? "Mantap!" : "Belum tepat!"}
+            </h3>
+            <p
+              id="answer-feedback-description"
+              className="mt-1 font-sans text-sm text-[#6B6B6B]"
+            >
+              {feedback === "correct"
+                ? "Jawabanmu tepat."
+                : "Tidak apa-apa, tetap semangat!"}
+            </p>
+            <Button
+              variant="coral"
+              size="sm"
+              onPress={handleContinue}
+              className="mt-4"
+            >
+              Lanjut
+            </Button>
           </div>
         </div>
       )}
@@ -260,6 +248,14 @@ feedbackTimer.current = setTimeout(() => {
                       key={opt.id}
                       value={opt.id}
                       label={opt.label}
+                      className={
+                        feedback && opt.id === currentQuestion.correctOptionId
+                          ? "bg-[#E8F5E9] shadow-[3px_3px_0px_#4CAF50]"
+                          : feedback &&
+                              answers[currentQuestion.id] === opt.id
+                            ? "bg-[#FEE2E2] shadow-[3px_3px_0px_#EF4444]"
+                            : undefined
+                      }
                     />
                   ))}
                 </RadioGroup>
@@ -271,7 +267,7 @@ feedbackTimer.current = setTimeout(() => {
               variant="coral"
               size="sm"
               onPress={handleCheckAnswer}
-              disabled={!answers[currentQuestion.id] || isChecking}
+              disabled={!answers[currentQuestion.id] || Boolean(feedback)}
             >
               Periksa Jawaban
             </Button>
