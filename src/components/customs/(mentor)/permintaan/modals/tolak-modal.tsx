@@ -29,13 +29,6 @@ export function TolakPermintaanModal({
     const [alasan, setAlasan] = React.useState("")
     const [error, setError] = React.useState("")
 
-    React.useEffect(() => {
-        if (isOpen) {
-            setAlasan("")
-            setError("")
-        }
-    }, [isOpen])
-
     const handleConfirm = async () => {
         if (!item) return
         if (!alasan.trim()) {

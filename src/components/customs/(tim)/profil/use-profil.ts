@@ -2,35 +2,60 @@
 
 import * as React from "react";
 import { toast } from "@heroui/react";
-import { INITIAL_OWNED_ATTRIBUTES, INITIAL_PROFILE_DATA } from "./constants";
+import { api } from "@/lib/api-endpoints";
+import { asRecord, getTeamMemberAttributes, getTeamProfile, mapMemberAttribute, text } from "@/lib/role-data";
 import type {
     OwnedAttributeItem,
     TeamProfileForm,
 } from "./interfaces";
 
 export function useProfil() {
-    const [formData, setFormData] =
-        React.useState<TeamProfileForm>(INITIAL_PROFILE_DATA);
+    const [formData, setFormData] = React.useState<TeamProfileForm>({
+        name: "",
+        email: "",
+        projectNote: "",
+    });
+    const [savedFormData, setSavedFormData] =
+        React.useState<TeamProfileForm>(formData);
+    const [isEditing, setIsEditing] = React.useState(false);
     const [errors, setErrors] = React.useState<
         Partial<Record<keyof TeamProfileForm, string>>
     >({});
-    const [isEditing, setIsEditing] = React.useState(false);
-    const editSnapshot = React.useRef<TeamProfileForm | null>(null);
-    const [attributes] = React.useState<OwnedAttributeItem[]>(
-        INITIAL_OWNED_ATTRIBUTES
-    );
+    const [attributes, setAttributes] = React.useState<OwnedAttributeItem[]>([]);
+
+    React.useEffect(() => {
+        const controller = new AbortController();
+        void Promise.all([
+            getTeamProfile(controller.signal),
+            getTeamMemberAttributes(controller.signal),
+        ]).then(([profile, memberAttributes]) => {
+            const loadedProfile = {
+                name: text(profile.full_name, ""),
+                email: text(profile.email, ""),
+                projectNote: text(profile.bio, text(profile.job_title, "")),
+            };
+            setFormData(loadedProfile);
+            setSavedFormData(loadedProfile);
+            setAttributes(memberAttributes.map(mapMemberAttribute));
+        }).catch((error: unknown) => {
+            if (controller.signal.aborted) return;
+            toast.danger(
+                error instanceof Error
+                    ? `Profil gagal dimuat: ${error.message}`
+                    : "Profil gagal dimuat.",
+                { timeout: 5000 },
+            );
+        });
+        return () => controller.abort();
+    }, []);
 
     const handleEdit = () => {
-        editSnapshot.current = { ...formData };
-        setErrors({});
+        setSavedFormData(formData);
         setIsEditing(true);
     };
 
     const handleCancel = () => {
-        if (editSnapshot.current) {
-            setFormData(editSnapshot.current);
-        }
-        editSnapshot.current = null;
+        setFormData(savedFormData);
         setErrors({});
         setIsEditing(false);
     };
@@ -42,7 +67,7 @@ export function useProfil() {
         }
     };
 
-    const submitForm = () => {
+    const submitForm = async () => {
         const nextErrors: Partial<Record<keyof TeamProfileForm, string>> = {};
         if (!formData.name.trim()) {
             nextErrors.name = "Nama wajib diisi.";
@@ -64,9 +89,32 @@ export function useProfil() {
         }
 
         setErrors({});
-        editSnapshot.current = null;
-        setIsEditing(false);
-        toast.success("Perubahan berhasil tersimpan.", { timeout: 4000 });
+        try {
+            const updated = await api.profile.updateMyProfile({
+                body: {
+                    full_name: formData.name,
+                    email: formData.email,
+                    bio: formData.projectNote,
+                },
+            });
+            const profile = asRecord(updated);
+            const saved = {
+                name: text(profile.full_name, formData.name),
+                email: text(profile.email, formData.email),
+                projectNote: text(profile.bio, formData.projectNote),
+            };
+            setFormData(saved);
+            setSavedFormData(saved);
+            setIsEditing(false);
+            toast.success("Perubahan berhasil tersimpan.", { timeout: 4000 });
+        } catch (error) {
+            toast.danger(
+                error instanceof Error
+                    ? `Perubahan gagal tersimpan: ${error.message}`
+                    : "Perubahan gagal tersimpan.",
+                { timeout: 5000 },
+            );
+        }
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -81,6 +129,7 @@ export function useProfil() {
         isEditing,
         handleFieldChange,
         handleSubmit,
+        submitForm,
         handleEdit,
         handleCancel,
     };

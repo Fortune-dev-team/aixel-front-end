@@ -154,10 +154,10 @@ export function InterviewRubricModal({
                         </Modal.Body>
 
                         <Modal.Footer className="mt-4 flex justify-end gap-2 p-0">
-                            <Button variant="white" size="sm" isDisabled={isSaving} onPress={() => onOpenChange(false)}>
+                            <Button variant="white" size="sm" disabled={isSaving} onPress={() => onOpenChange(false)}>
                                 Batal
                             </Button>
-                            <Button variant="coral" size="sm" isDisabled={isSaving} onPress={() => void handleSave()}>
+                            <Button variant="coral" size="sm" disabled={isSaving} onPress={() => void handleSave()}>
                                 {isSaving ? "Menyimpan..." : "Simpan draf"}
                             </Button>
                         </Modal.Footer>

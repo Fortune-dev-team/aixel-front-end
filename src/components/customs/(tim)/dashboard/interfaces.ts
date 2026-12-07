@@ -17,7 +17,7 @@ export interface OwnedAttributeRow {
     tanggalLulus: string
     mentor: string
     berlakuHingga: string
-    status: "Aktif"
+    status: "Aktif" | "Kadaluarsa"
 }
 
 export interface DashboardStats {

@@ -9,6 +9,8 @@ export type PermintaanViewState = "active" | "empty"
 export interface JadwalSlotOption {
     id: string
     label: string
+    startAt?: string
+    endAt?: string
 }
 
 export interface RingkasanBagianItem {
@@ -28,6 +30,7 @@ export interface KandidatRingkasanDetail {
 
 export interface PermintaanItem {
     id: string
+    interviewId?: string
     kandidatId?: string
     peranAtribut: string
     namaMentee: string

@@ -51,13 +51,18 @@ export type InterviewStatus =
     | "selecting"
     | "waiting"
     | "rejected"
+    | "reschedule_proposed"
     | "scheduled"
     | "passed";
 
 export interface InterviewBooking {
+    requestId: string;
+    interviewId: string;
     mentorId: string;
     mentorName: string;
     requestedSchedule: string;
+    proposedSchedule?: string;
+    proposedSlotId?: string;
     rejectReason?: string;
     status: InterviewStatus;
 }

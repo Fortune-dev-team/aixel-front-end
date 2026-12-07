@@ -2,11 +2,10 @@
 
 import * as React from "react"
 import { toast } from "@heroui/react"
-import { DEFAULT_FORM_VALUES, MOCK_KANDIDAT_SESI } from "./constants"
+import { DEFAULT_FORM_VALUES } from "./constants"
 import type {
     InputHasilFormErrors,
     InputHasilFormValues,
-    InputHasilViewState,
     KandidatSesi,
     SubmitPenilaianPayload,
 } from "./interfaces"
@@ -17,35 +16,18 @@ interface UseInputHasilProps {
 }
 
 export function useInputHasil({
-    initialCandidates = MOCK_KANDIDAT_SESI,
+    initialCandidates = [],
     onSubmitPenilaian,
 }: UseInputHasilProps = {}) {
-    const [candidates, setCandidates] =
-        React.useState<KandidatSesi[]>(initialCandidates)
-    const [viewState, setViewState] = React.useState<InputHasilViewState>(
-        initialCandidates.length > 0 ? "active" : "empty"
+    const [dismissedCandidateIds, setDismissedCandidateIds] =
+        React.useState<Set<string>>(() => new Set())
+    const candidates = initialCandidates.filter(
+        (candidate) => !dismissedCandidateIds.has(candidate.id)
     )
     const [values, setValues] =
         React.useState<InputHasilFormValues>(DEFAULT_FORM_VALUES)
     const [errors, setErrors] = React.useState<InputHasilFormErrors>({})
     const [isSubmitting, setIsSubmitting] = React.useState(false)
-
-    React.useEffect(() => {
-        setCandidates(initialCandidates)
-        setViewState(initialCandidates.length > 0 ? "active" : "empty")
-    }, [initialCandidates])
-
-    const handleViewStateChange = (nextState: InputHasilViewState) => {
-        setViewState(nextState)
-        setErrors({})
-        if (nextState === "empty") {
-            setCandidates([])
-        } else {
-            setCandidates(
-                initialCandidates.length > 0 ? initialCandidates : MOCK_KANDIDAT_SESI
-            )
-        }
-    }
 
     const handleFieldChange = <K extends keyof InputHasilFormValues>(
         field: K,
@@ -96,23 +78,20 @@ export function useInputHasil({
             setIsSubmitting(true)
             await onSubmitPenilaian?.(payload)
 
-            setCandidates((prev) => {
-                const remaining = prev.filter((item) => item.id !== payload.kandidatId)
-                if (remaining.length === 0) setViewState("empty")
-                return remaining
-            })
+            setDismissedCandidateIds((previous) => new Set(previous).add(payload.kandidatId))
             setValues(DEFAULT_FORM_VALUES)
             toast.success("Hasil telah berhasil dikirim.", { timeout: 4000 })
-        } catch {
-            toast.danger("Penilaian gagal dikirim.", { timeout: 4000 })
+        } catch (error) {
+            toast.danger(
+                error instanceof Error ? error.message : "Penilaian gagal dikirim.",
+                { timeout: 4000 },
+            )
         } finally {
             setIsSubmitting(false)
         }
     }
 
     return {
-        viewState,
-        setViewState: handleViewStateChange,
         candidates,
         values,
         errors,

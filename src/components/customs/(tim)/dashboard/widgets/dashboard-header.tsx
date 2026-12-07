@@ -1,16 +1,9 @@
-import { DemoStateTabs } from "../buttons/demo-state-tabs"
-import type { DashboardDemoState } from "../interfaces"
-
 interface DashboardHeaderProps {
-    userName?: string
-    demoState: DashboardDemoState
-    onDemoStateChange: (state: DashboardDemoState) => void
+    userName: string
 }
 
 export function DashboardHeader({
-    userName = "Alex",
-    demoState,
-    onDemoStateChange,
+    userName,
 }: DashboardHeaderProps) {
     return (
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -22,9 +15,6 @@ export function DashboardHeader({
                     Ringkasan belajar Anda.
                 </p>
             </div>
-
-            {/* Hapus saat sudah integrasi API */}
-            <DemoStateTabs value={demoState} onChange={onDemoStateChange} />
         </div>
     )
 }

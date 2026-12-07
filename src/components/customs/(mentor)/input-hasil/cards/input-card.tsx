@@ -10,6 +10,7 @@ import type {
     InputHasilFormErrors,
     InputHasilFormValues,
     KandidatSesi,
+    SelectOption,
 } from "../interfaces"
 
 interface InputHasilFormCardProps {
@@ -22,6 +23,7 @@ interface InputHasilFormCardProps {
         value: InputHasilFormValues[K]
     ) => void
     onSubmit: () => void
+    scoreOptions?: SelectOption[]
 }
 
 export function InputHasilFormCard({
@@ -31,6 +33,7 @@ export function InputHasilFormCard({
     isSubmitting = false,
     onFieldChange,
     onSubmit,
+    scoreOptions = RUBRIK_SKOR_OPTIONS,
 }: InputHasilFormCardProps) {
     const kandidatOptions = candidates.map((item) => ({
         id: item.id,
@@ -51,7 +54,7 @@ export function InputHasilFormCard({
 
                 <HeroSelectField
                     label="Pemahaman konsep"
-                    options={RUBRIK_SKOR_OPTIONS}
+                    options={scoreOptions}
                     value={values.pemahamanKonsep}
                     onChange={(val) => onFieldChange("pemahamanKonsep", val)}
                     errorMessage={errors.pemahamanKonsep}
@@ -60,7 +63,7 @@ export function InputHasilFormCard({
 
                 <HeroSelectField
                     label="Ketepatan penerapan"
-                    options={RUBRIK_SKOR_OPTIONS}
+                    options={scoreOptions}
                     value={values.ketepatanPenerapan}
                     onChange={(val) => onFieldChange("ketepatanPenerapan", val)}
                     errorMessage={errors.ketepatanPenerapan}
@@ -69,7 +72,7 @@ export function InputHasilFormCard({
 
                 <HeroSelectField
                     label="Komunikasi alasan"
-                    options={RUBRIK_SKOR_OPTIONS}
+                    options={scoreOptions}
                     value={values.komunikasiAlasan}
                     onChange={(val) => onFieldChange("komunikasiAlasan", val)}
                     errorMessage={errors.komunikasiAlasan}
@@ -78,7 +81,7 @@ export function InputHasilFormCard({
 
                 <HeroSelectField
                     label="Refleksi dan tindak lanjut"
-                    options={RUBRIK_SKOR_OPTIONS}
+                    options={scoreOptions}
                     value={values.refleksiTindakLanjut}
                     onChange={(val) => onFieldChange("refleksiTindakLanjut", val)}
                     errorMessage={errors.refleksiTindakLanjut}

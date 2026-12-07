@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { toast } from "@heroui/react";
+import React, { useEffect, useState } from "react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { TablePagination } from "../widgets/table-pagination";
-import { CalendarIcon, ClockIcon, SearchIcon } from "lucide-react";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface AuditLogItem {
     id: string;
@@ -83,48 +82,77 @@ const DATA: AuditLogItem[] = [
 
 export function AuditDanLaporanContent() {
     const [page, setPage] = useState(1);
-    const ITEMS_PER_PAGE = 5;
-    const totalPages = Math.max(1, Math.ceil(DATA.length / ITEMS_PER_PAGE));
-    const currentPage = Math.min(page, totalPages);
-    const paginatedData = DATA.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-    );
+    const [rows, setRows] = useState(DATA);
+    const [total, setTotal] = useState(128);
+    const [exporting, setExporting] = useState(false);
 
-    const handleExportCsv = () => {
-        const escapeCell = (value: string) =>
-            `"${value.replace(/"/g, '""')}"`;
+    useEffect(() => {
+        let active = true;
+        api.adminAudit
+            .findAll<{
+                total: number;
+                data: Array<{
+                    id: string;
+                    created_at: string;
+                    action: string;
+                    reason: string | null;
+                    Users_actor_id?: { full_name?: string } | null;
+                }>;
+            }>({ query: { page, limit: 8 } })
+            .then((result) => {
+                if (!active) return;
+                setTotal(result.total);
+                setRows(
+                    result.data.map((item) => {
+                        const date = new Date(item.created_at);
+                        return {
+                            id: item.id,
+                            waktu: date.toLocaleTimeString("id-ID", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                            }),
+                            tanggal: date.toLocaleDateString("id-ID"),
+                            pelaku: item.Users_actor_id?.full_name ?? "Admin",
+                            perubahan: item.reason ?? item.action,
+                        };
+                    }),
+                );
+            })
+            .catch(reportAdminApiError);
 
-        const headers = ["Waktu", "Tanggal", "Pelaku", "Perubahan"];
-        const csvLines = [
-            headers.map(escapeCell).join(","),
-            ...DATA.map((row) =>
-                [row.waktu, row.tanggal, row.pelaku, row.perubahan]
-                    .map(escapeCell)
-                    .join(",")
-            ),
-        ];
+        return () => {
+            active = false;
+        };
+    }, [page]);
 
-        const blob = new Blob([csvLines.join("\n")], {
-            type: "text/csv;charset=utf-8;",
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", "audit-dan-laporan.csv");
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        toast.success("CSV berhasil diekspor.", { timeout: 4000 });
+    const handleExport = async () => {
+        if (exporting) return;
+        setExporting(true);
+        try {
+            const job = await api.adminAudit.createExport<{ id: string }>({
+                body: { export_type: "CSV", filters: { page, limit: 8 } },
+            });
+            const status = await api.adminAudit.getExport<{
+                status?: string;
+                file_key?: string | null;
+            }>({ pathParams: { id: job.id } });
+            if (status.status === "COMPLETED" && status.file_key) {
+                await api.adminAudit.downloadExport({
+                    pathParams: { id: job.id },
+                });
+            }
+        } catch (error) {
+            reportAdminApiError(error);
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
-        <div className="flex flex-col gap-6 max-w-full mx-auto">
+        <div className="flex flex-col gap-6 max-w-7xl mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
                     Audit dan Laporan
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
@@ -144,7 +172,7 @@ export function AuditDanLaporanContent() {
                             </label>
                             <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
-                                    <SearchIcon/>
+                                    🔍
                                 </span>
                                 <input
                                     type="text"
@@ -166,7 +194,7 @@ export function AuditDanLaporanContent() {
                                     className="h-10 w-full rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-black outline-none focus:border-[#ff4a1c]"
                                 />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                                    <ClockIcon/>
+                                    🕒
                                 </span>
                             </div>
                         </div>
@@ -184,7 +212,7 @@ export function AuditDanLaporanContent() {
                                         className="h-10 w-full rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-2 font-mono text-xs text-black outline-none focus:border-[#ff4a1c]"
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                                        <CalendarIcon/>
+                                        📅
                                     </span>
                                 </div>
                                 <div className="relative">
@@ -194,7 +222,7 @@ export function AuditDanLaporanContent() {
                                         className="h-10 w-full rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-2 font-mono text-xs text-black outline-none focus:border-[#ff4a1c]"
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                                        <CalendarIcon/>
+                                        📅
                                     </span>
                                 </div>
                             </div>
@@ -212,7 +240,12 @@ export function AuditDanLaporanContent() {
                                 <option value="admin">Admin Aixel</option>
                             </select>
                         </div>
-                        <Button variant="coral" size="md" onPress={handleExportCsv}>
+                        <Button
+                            variant="coral"
+                            size="md"
+                            onPress={handleExport}
+                            isDisabled={exporting}
+                        >
                             Ekspor CSV
                         </Button>
                     </div>
@@ -221,22 +254,61 @@ export function AuditDanLaporanContent() {
 
             {/* Results Counter */}
             <p className="font-sans text-xs text-zinc-700">
-                Menampilkan {paginatedData.length} dari {DATA.length} catatan, 10 Jan 2026 sampai 20 Mar 2026, semua pelaku.
+                Menampilkan {rows.length} dari {total} catatan, 10 Jan 2026 sampai 20 Mar 2026, semua pelaku.
             </p>
 
             {/* Table */}
             <DataTable<AuditLogItem>
                 ariaLabel="Tabel Audit dan Laporan"
                 columns={COLUMNS}
-                rows={paginatedData}
+                rows={rows}
             />
 
             {/* Pagination Controls */}
-            <TablePagination
-                page={currentPage}
-                totalPages={totalPages}
-                onPageChange={setPage}
-            />
+            <div className="flex justify-end items-center gap-2 pt-2">
+                <button
+                    disabled
+                    className="rounded-lg border-2 border-black bg-[#d4d4d8] px-3 py-1.5 font-mono text-xs font-bold text-zinc-600 cursor-not-allowed opacity-80"
+                >
+                    Sebelumnya
+                </button>
+                <button
+                    onClick={() => setPage(1)}
+                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                        page === 1
+                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                            : "bg-white text-black hover:bg-zinc-100"
+                    }`}
+                >
+                    1
+                </button>
+                <button
+                    onClick={() => setPage(2)}
+                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                        page === 2
+                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                            : "bg-white text-black hover:bg-zinc-100"
+                    }`}
+                >
+                    2
+                </button>
+                <button
+                    onClick={() => setPage(3)}
+                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                        page === 3
+                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                            : "bg-white text-black hover:bg-zinc-100"
+                    }`}
+                >
+                    3
+                </button>
+                <button
+                    onClick={() => setPage((p) => Math.min(3, p + 1))}
+                    className="rounded-lg border-2 border-black bg-white px-3 py-1.5 font-mono text-xs font-bold text-black transition-all hover:bg-zinc-100"
+                >
+                    Berikutnya
+                </button>
+            </div>
         </div>
     );
 }

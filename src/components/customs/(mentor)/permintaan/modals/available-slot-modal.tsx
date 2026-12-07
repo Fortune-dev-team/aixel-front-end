@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Button, Modal } from "@heroui/react"
 import { ChevronDown, Clock, Plus, Trash2, X } from "lucide-react"
 import { HARI_OPTIONS } from "../constants"
@@ -35,10 +35,6 @@ function Time24Input({
     onChange: (nextValue: string) => void
 }) {
     const [text, setText] = useState(value)
-
-    useEffect(() => {
-        setText(value)
-    }, [value])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const digits = e.target.value.replace(/\D/g, "").slice(0, 4)
@@ -202,6 +198,7 @@ export function AvailableSlotModal({
 
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <Time24Input
+                                        key={`start-${jamMulai}`}
                                         id="slot-mulai"
                                         label="Jam Mulai"
                                         value={jamMulai}
@@ -209,6 +206,7 @@ export function AvailableSlotModal({
                                     />
 
                                     <Time24Input
+                                        key={`end-${jamSelesai}`}
                                         id="slot-selesai"
                                         label="Jam Selesai"
                                         value={jamSelesai}

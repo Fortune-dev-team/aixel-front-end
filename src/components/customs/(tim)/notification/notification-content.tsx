@@ -1,16 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { toast } from "@heroui/react"
-import { useTeamState } from "@/components/layout/team/team-state-context"
-import { MentorInviteBanner } from "@/components/ui/MentorInviteBanner"
+import { api } from "@/lib/api-endpoints"
+import { getNotifications, mapNotification } from "@/lib/role-data"
 import { TandaiDibacaButton } from "./buttons/mark-read"
 import { EmptyNotifikasiCard } from "./cards/empty-card"
 import { NotifikasiItemCard } from "./cards/notification-item-card"
 import type { NotifikasiContentProps } from "./interfaces"
 import { useNotifikasi } from "./use-notification"
 import { NotifikasiHeader } from "./widgets/header"
-import { RejectMentorModal } from "../hasil/modals/reject-mentor-modal"
 
 export function NotificationContent({
     initialItems,
@@ -18,6 +16,28 @@ export function NotificationContent({
     onDismissItem,
     onMarkAllRead,
 }: NotifikasiContentProps) {
+    const [remoteItems, setRemoteItems] = React.useState<NotifikasiContentProps["initialItems"]>()
+    const [isFetching, setIsFetching] = React.useState(true)
+
+    React.useEffect(() => {
+        const controller = new AbortController()
+        void getNotifications(controller.signal)
+            .then((items) => setRemoteItems(items.map(mapNotification)))
+            .catch(() => setRemoteItems([]))
+            .finally(() => setIsFetching(false))
+        return () => controller.abort()
+    }, [])
+
+    const dismissItem = React.useCallback(async (id: string) => {
+        await api.notifications.markAsRead({ pathParams: { id } })
+        await onDismissItem?.(id)
+    }, [onDismissItem])
+
+    const markAllRead = React.useCallback(async () => {
+        await api.notifications.markAllAsRead()
+        await onMarkAllRead?.()
+    }, [onMarkAllRead])
+
     const {
         items,
         viewState,
@@ -26,78 +46,10 @@ export function NotificationContent({
         handleDismiss,
         handleMarkAllRead,
     } = useNotifikasi({
-        initialItems,
-        onDismissItem,
-        onMarkAllRead,
+        initialItems: remoteItems ?? initialItems,
+        onDismissItem: dismissItem,
+        onMarkAllRead: markAllRead,
     })
-    const {
-        mentorState,
-        acceptMentorInvitation,
-        rejectMentorInvitation,
-    } = useTeamState()
-    const [isRejectModalOpen, setIsRejectModalOpen] = React.useState(false)
-    const [isSubmittingInvitation, setIsSubmittingInvitation] =
-        React.useState(false)
-    const invitationSubmissionRef = React.useRef(false)
-    const hasPendingInvitation = mentorState.status === "pending"
-
-    const beginInvitationSubmission = () => {
-        if (
-            invitationSubmissionRef.current ||
-            mentorState.status !== "pending"
-        ) {
-            return false
-        }
-
-        invitationSubmissionRef.current = true
-        setIsSubmittingInvitation(true)
-        return true
-    }
-
-    const endInvitationSubmission = () => {
-        invitationSubmissionRef.current = false
-        setIsSubmittingInvitation(false)
-    }
-
-    const handleAcceptInvitation = () => {
-        if (!beginInvitationSubmission()) return
-
-        try {
-            acceptMentorInvitation()
-            toast.success(
-                `Anda menjadi mentor ${mentorState.attributeTitle}.`,
-                { timeout: 4000 }
-            )
-        } catch {
-            toast.danger("Gagal menerima undangan mentor.", { timeout: 4000 })
-        } finally {
-            endInvitationSubmission()
-        }
-    }
-
-    const handleRejectInvitation = (reason: string): boolean => {
-        if (!reason.trim()) {
-            toast.danger("Alasan penolakan wajib diisi.", { timeout: 4000 })
-            return false
-        }
-        if (!beginInvitationSubmission()) return false
-
-        try {
-            rejectMentorInvitation(reason)
-            setIsRejectModalOpen(false)
-            toast.success("Penolakan undangan mentor berhasil dikirim.", {
-                timeout: 4000,
-            })
-            return true
-        } catch {
-            toast.danger("Gagal menolak undangan mentor. Silakan coba lagi.", {
-                timeout: 4000,
-            })
-            return false
-        } finally {
-            endInvitationSubmission()
-        }
-    }
 
     return (
         <div className="w-full">
@@ -106,21 +58,10 @@ export function NotificationContent({
                 onViewStateChange={setViewState}
             />
 
-            {!isLoading && items.length === 0 && !hasPendingInvitation ? (
+            {!isLoading && !isFetching && items.length === 0 ? (
                 <EmptyNotifikasiCard />
             ) : (
                 <div className="flex w-full flex-col gap-4">
-                    {hasPendingInvitation && (
-                        <MentorInviteBanner
-                            description={`Admin menunjuk Anda untuk menjadi mentor ${mentorState.attributeTitle}.`}
-                            acceptLabel="Terima"
-                            declineLabel="Tolak"
-                            onAccept={handleAcceptInvitation}
-                            onDecline={() => setIsRejectModalOpen(true)}
-                            isDisabled={isSubmittingInvitation}
-                        />
-                    )}
-
                     <div className="flex w-full flex-col gap-2.5">
                         {items.map((item) => (
                             <NotifikasiItemCard
@@ -132,24 +73,14 @@ export function NotificationContent({
                         ))}
                     </div>
 
-                    {(items.length > 0 || isLoading) && (
-                        <div>
-                            <TandaiDibacaButton
-                                isLoading={isProcessing}
-                                onPress={handleMarkAllRead}
-                            />
-                        </div>
-                    )}
+                    <div>
+                        <TandaiDibacaButton
+                            isLoading={isProcessing}
+                            onPress={handleMarkAllRead}
+                        />
+                    </div>
                 </div>
             )}
-
-            <RejectMentorModal
-                isOpen={isRejectModalOpen && hasPendingInvitation}
-                attributeTitle={mentorState.attributeTitle}
-                onClose={() => setIsRejectModalOpen(false)}
-                onSubmit={handleRejectInvitation}
-                isSubmitting={isSubmittingInvitation}
-            />
         </div>
     )
 }

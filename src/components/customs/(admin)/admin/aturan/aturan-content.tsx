@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "@heroui/react";
 import { FormField } from "@/components/ui/formfield";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
+import { api } from "@/lib/api";
+import { asArray, asRecord, text } from "@/lib/role-data";
 
 interface AturanFormValues {
     batasGoalAktif: string;
@@ -17,20 +19,61 @@ interface AturanFormValues {
 }
 
 const INITIAL_VALUES: AturanFormValues = {
-    batasGoalAktif: "3",
-    nilaiLulus: "75",
-    skorMinimalLevel2: "3",
-    lamaJedaWawancara: "7",
-    batasPengajuanUlang: "2",
-    batasMenteePerMentor: "5",
-    masaBerlakuAtribut: "12",
+    batasGoalAktif: "",
+    nilaiLulus: "",
+    skorMinimalLevel2: "",
+    lamaJedaWawancara: "",
+    batasPengajuanUlang: "",
+    batasMenteePerMentor: "",
+    masaBerlakuAtribut: "",
 };
 
 export function AturanContent() {
     const [savedValues, setSavedValues] = useState<AturanFormValues>(INITIAL_VALUES);
     const [formValues, setFormValues] = useState<AturanFormValues>(INITIAL_VALUES);
+    const [rules, setRules] = useState<Map<string, unknown>>(new Map());
     const [isEditing, setIsEditing] = useState(false);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        void api.adminSystemRules.findAll({ signal: controller.signal })
+            .then((response) => {
+                if (controller.signal.aborted) return;
+                const nextRules = new Map<string, unknown>();
+                const nextValues = { ...INITIAL_VALUES };
+                const fields: Record<string, keyof AturanFormValues> = {
+                    max_active_goals: "batasGoalAktif",
+                    pass_score_default: "nilaiLulus",
+                    interview_cooldown_days: "lamaJedaWawancara",
+                    interview_retry_limit: "batasPengajuanUlang",
+                    max_active_mentees_per_mentor: "batasMenteePerMentor",
+                    attribute_validity_months: "masaBerlakuAtribut",
+                };
+                for (const value of asArray(response)) {
+                    const rule = asRecord(value);
+                    const key = text(rule.key, "");
+                    if (!key) continue;
+                    nextRules.set(key, rule.value);
+                    const field = fields[key];
+                    if (field) {
+                        const ruleValue = asRecord(rule.value).value ?? rule.value;
+                        if (ruleValue !== undefined && ruleValue !== null) {
+                            nextValues[field] = String(ruleValue);
+                        }
+                    }
+                }
+                setRules(nextRules);
+                setSavedValues(nextValues);
+                setFormValues(nextValues);
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    toast.danger(error instanceof Error ? error.message : "Gagal memuat aturan.", { timeout: 4000 });
+                }
+            });
+        return () => controller.abort();
+    }, []);
 
     const handleChange = (field: keyof AturanFormValues) => (value: string) => {
         setFormValues((prev) => ({ ...prev, [field]: value }));
@@ -41,10 +84,33 @@ export function AturanContent() {
         setIsEditing(false);
     };
 
-    const handleConfirmSave = () => {
-        setSavedValues(formValues);
-        setIsEditing(false);
-        toast.success("Aturan berhasil disimpan.", { timeout: 4000 });
+    const handleConfirmSave = async () => {
+        const fieldKeys: Array<[keyof AturanFormValues, string]> = [
+            ["batasGoalAktif", "max_active_goals"],
+            ["nilaiLulus", "pass_score_default"],
+            ["lamaJedaWawancara", "interview_cooldown_days"],
+            ["batasPengajuanUlang", "interview_retry_limit"],
+            ["batasMenteePerMentor", "max_active_mentees_per_mentor"],
+            ["masaBerlakuAtribut", "attribute_validity_months"],
+        ];
+        try {
+            await Promise.all(fieldKeys.flatMap(([field, key]) => {
+                const currentValue = rules.get(key);
+                if (currentValue === undefined || !formValues[field]) return [];
+                const parsed = Number(formValues[field]);
+                if (!Number.isFinite(parsed)) throw new Error(`Nilai aturan ${key} harus berupa angka.`);
+                const storedValue = asRecord(currentValue);
+                const value = Object.keys(storedValue).length > 0
+                    ? { ...storedValue, value: parsed }
+                    : parsed;
+                return [api.adminSystemRules.update({ pathParams: { key }, body: { value } })];
+            }));
+            setSavedValues(formValues);
+            setIsEditing(false);
+            toast.success("Aturan berhasil disimpan.", { timeout: 4000 });
+        } catch (error) {
+            toast.danger(error instanceof Error ? error.message : "Gagal menyimpan aturan.", { timeout: 4000 });
+        }
     };
 
     return (

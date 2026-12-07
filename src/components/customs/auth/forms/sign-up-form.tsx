@@ -7,7 +7,6 @@ import { TextFieldInput } from "../input/text-field-input";
 import PasswordFieldInput from "../input/password-field-input";
 import { AuthSubmitButton } from "../button/auth-submit-button";
 import { authApi, ApiError } from "@/lib/api-client";
-import { useRouter } from "next/navigation";
 
 export default function SignUpForm() {
     const router = useRouter();

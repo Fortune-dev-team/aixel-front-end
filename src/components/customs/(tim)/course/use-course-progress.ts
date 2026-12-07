@@ -1,19 +1,27 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { COURSE_GOALS, INITIAL_GOAL_PROGRESS } from "./constants";
-import type { GoalLevelProgress, LevelNumber, LevelStatus } from "./interfaces";
+import type {
+    CourseGoalOption,
+    GoalLevelProgress,
+    LevelNumber,
+    LevelStatus,
+} from "./interfaces";
 
 interface CourseStoreSnapshot {
     hasGoal: boolean;
     selectedGoalId: string;
+    goals: CourseGoalOption[];
     progressByGoal: Record<string, GoalLevelProgress>;
 }
 
+const EMPTY_GOAL: CourseGoalOption = { id: "", title: "", category: "" };
+
 const DEFAULT_SNAPSHOT: CourseStoreSnapshot = {
-    hasGoal: true,
-    selectedGoalId: COURSE_GOALS[0].id,
-    progressByGoal: INITIAL_GOAL_PROGRESS,
+    hasGoal: false,
+    selectedGoalId: "",
+    goals: [],
+    progressByGoal: {},
 };
 
 let currentSnapshot: CourseStoreSnapshot = DEFAULT_SNAPSHOT;
@@ -38,19 +46,24 @@ function getServerSnapshot(): CourseStoreSnapshot {
     return DEFAULT_SNAPSHOT;
 }
 
-export function setCourseGoalMode(hasGoal: boolean) {
+export function selectCourseGoal(goalId: string) {
+    if (!currentSnapshot.goals.some((goal) => goal.id === goalId)) return;
     currentSnapshot = {
         ...currentSnapshot,
-        hasGoal,
+        selectedGoalId: goalId,
     };
     emitChange();
 }
 
-export function selectCourseGoal(goalId: string) {
+export function setCourseGoals(goals: CourseGoalOption[]) {
+    const selectedGoalId = goals.some((goal) => goal.id === currentSnapshot.selectedGoalId)
+        ? currentSnapshot.selectedGoalId
+        : goals[0]?.id ?? "";
     currentSnapshot = {
         ...currentSnapshot,
-        hasGoal: true,
-        selectedGoalId: goalId,
+        goals,
+        selectedGoalId,
+        hasGoal: goals.length > 0,
     };
     emitChange();
 }
@@ -60,8 +73,9 @@ export function updateLevelStatus(
     level: LevelNumber,
     status: LevelStatus
 ) {
+    if (!goalId || !currentSnapshot.goals.some((goal) => goal.id === goalId)) return;
     const existing = currentSnapshot.progressByGoal[goalId] ?? {
-        level1: "active",
+        level1: "locked",
         level2: "locked",
         level3: "locked",
     };
@@ -96,10 +110,10 @@ export function useCourseProgress() {
     const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
     const selectedGoal =
-        COURSE_GOALS.find((g) => g.id === snapshot.selectedGoalId) ?? COURSE_GOALS[0];
+        snapshot.goals.find((g) => g.id === snapshot.selectedGoalId) ?? EMPTY_GOAL;
 
     const progress = snapshot.progressByGoal[selectedGoal.id] ?? {
-        level1: "active",
+        level1: "locked",
         level2: "locked",
         level3: "locked",
     };
@@ -107,9 +121,10 @@ export function useCourseProgress() {
     return {
         hasGoal: snapshot.hasGoal,
         selectedGoal,
+        courseGoals: snapshot.goals,
         progress,
-        setCourseGoalMode,
         selectCourseGoal,
+        setCourseGoals,
         updateLevelStatus,
     };
 }

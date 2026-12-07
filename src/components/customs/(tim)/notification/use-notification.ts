@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { MOCK_NOTIFIKASI_ITEMS } from "./constants"
+import { toast } from "@heroui/react"
+import { api } from "@/lib/api"
+import { mapNotification, getNotifications } from "@/lib/role-data"
 import type { NotifikasiItem, NotifikasiViewState } from "./interfaces"
 
 interface UseNotifikasiOptions {
@@ -11,7 +13,7 @@ interface UseNotifikasiOptions {
 }
 
 export function useNotifikasi({
-    initialItems = MOCK_NOTIFIKASI_ITEMS,
+    initialItems = [],
     onDismissItem,
     onMarkAllRead,
 }: UseNotifikasiOptions = {}) {
@@ -21,25 +23,39 @@ export function useNotifikasi({
     )
     const [isProcessing, setIsProcessing] = React.useState(false)
 
-    // Sinkronisasi otomatis ketika data dari backend diperbarui
     React.useEffect(() => {
-        setItems(initialItems)
-        setViewState(initialItems.length > 0 ? "active" : "empty")
-    }, [initialItems])
+        if (initialItems.length > 0) return
+        const controller = new AbortController()
+        void getNotifications(controller.signal)
+            .then((notifications) => {
+                if (!controller.signal.aborted) {
+                    const nextItems = notifications.map(mapNotification)
+                    setItems(nextItems)
+                    setViewState(nextItems.length > 0 ? "active" : "empty")
+                }
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) {
+                    toast.danger(error instanceof Error ? error.message : "Gagal memuat notifikasi.")
+                }
+            })
+        return () => controller.abort()
+    }, [initialItems.length])
 
     const handleViewStateChange = (nextState: NotifikasiViewState) => {
         setViewState(nextState)
         if (nextState === "empty") {
             setItems([])
         } else {
-            setItems(initialItems.length > 0 ? initialItems : MOCK_NOTIFIKASI_ITEMS)
+            setItems(initialItems)
         }
     }
 
     const handleDismiss = async (id: string) => {
         try {
             setIsProcessing(true)
-            await onDismissItem?.(id)
+            if (onDismissItem) await onDismissItem(id)
+            else await api.notifications.markAsRead({ pathParams: { id } })
 
             setItems((prev) => {
                 const remaining = prev.filter((item) => item.id !== id)
@@ -54,7 +70,8 @@ export function useNotifikasi({
     const handleMarkAllRead = async () => {
         try {
             setIsProcessing(true)
-            await onMarkAllRead?.()
+            if (onMarkAllRead) await onMarkAllRead()
+            else await api.notifications.markAllAsRead()
 
             setItems([])
             setViewState("empty")

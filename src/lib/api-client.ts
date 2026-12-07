@@ -17,11 +17,15 @@ export interface AuthResponse {
 }
 
 function normalizeAuthUser(value: unknown): AuthUser {
-    if (typeof value !== "object" || value === null) {
+    const payload =
+        typeof value === "object" && value !== null && "data" in value
+            ? (value as { data: unknown }).data
+            : value;
+    if (typeof payload !== "object" || payload === null) {
         throw new ApiError("Respons pengguna dari API tidak valid.", 502, value);
     }
 
-    const user = value as Record<string, unknown>;
+    const user = payload as Record<string, unknown>;
     const roleValue =
         typeof user.role === "string" ? user.role.trim().toLowerCase() : "";
     const role =
@@ -51,11 +55,15 @@ function normalizeAuthUser(value: unknown): AuthUser {
 }
 
 function normalizeAuthResponse(value: unknown): AuthResponse {
-    if (typeof value !== "object" || value === null) {
+    const payload =
+        typeof value === "object" && value !== null && "data" in value
+            ? (value as { data: unknown }).data
+            : value;
+    if (typeof payload !== "object" || payload === null) {
         throw new ApiError("Respons autentikasi dari API tidak valid.", 502, value);
     }
 
-    const response = value as Record<string, unknown>;
+    const response = payload as Record<string, unknown>;
     if (typeof response.accessToken !== "string") {
         throw new ApiError("Token autentikasi dari API tidak valid.", 502, value);
     }
@@ -70,6 +78,7 @@ export interface ApiOptions {
     pathParams?: Record<string, string | number>;
     query?: Record<string, string | number | boolean | null | undefined>;
     body?: unknown;
+    headers?: Record<string, string>;
     signal?: AbortSignal;
     responseType?: "json" | "text" | "blob";
 }
@@ -150,6 +159,9 @@ async function requestApi<T>(
     options: ApiOptions = {},
 ): Promise<T> {
     const headers = new Headers();
+    for (const [name, value] of Object.entries(options.headers ?? {})) {
+        headers.set(name, value);
+    }
     const token = getAccessToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
 

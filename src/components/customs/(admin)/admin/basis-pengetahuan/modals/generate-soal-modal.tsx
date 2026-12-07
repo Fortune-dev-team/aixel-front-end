@@ -19,7 +19,7 @@ export interface GenerateSoalModalProps {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     atributOptions?: string[];
-    onApprove: (generatedItems: SoalItem[]) => void;
+    onGenerate: (input: { atribut: string; level: 1 | 2 }, signal: AbortSignal) => Promise<SoalItem[]>;
 }
 
 type Step = "select" | "progress" | "review";
@@ -31,93 +31,33 @@ const MODUL_BY_ATRIBUT: Record<string, string> = {
     Kepemimpinan: "Dasar Kepemimpinan",
 };
 
-function buildMockGenerated(atribut: string, level: 1 | 2): SoalItem[] {
-    const modul = MODUL_BY_ATRIBUT[atribut] ?? "Modul Utama";
-    if (level === 2) {
-        return Array.from({ length: 5 }, (_, idx) => ({
-            id: `gen-${Date.now()}-${idx}`,
-            soal: `Berdasarkan modul "${modul}": Studi kasus ${idx + 1} terkait ${atribut}. Jelaskan langkah Anda beserta alasan dan tindak lanjut.`,
-            jawaban: "Esai, dinilai AI dengan rubrik",
-            atribut,
-            level: 2,
-            aktif: true,
-            modul,
-        }));
-    }
-
-    const samples = [
-        {
-            soal: `Berdasarkan modul "${modul}": Rekan tidak paham penjelasan Anda. Langkah pertama?`,
-            pilihan: [
-                "Mengulang dengan suara lebih keras",
-                "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-                "Melanjutkan ke topik berikutnya",
-            ],
-            jawaban: "Menanyakan bagian yang belum jelas lalu menjelaskan ulang",
-        },
-        {
-            soal: `Berdasarkan modul "${modul}": Pesan yang efektif diawali dengan...`,
-            pilihan: [
-                "Tujuan dan poin utama",
-                "Permintaan maaf",
-                "Detail teknis selengkapnya",
-            ],
-            jawaban: "Tujuan dan poin utama",
-        },
-        {
-            soal: `Berdasarkan modul "${modul}": Umpan balik yang baik bersifat...`,
-            pilihan: [
-                "Disampaikan di depan umum",
-                "Spesifik dan dapat ditindaklanjuti",
-                "Umum agar tidak menyinggung",
-            ],
-            jawaban: "Spesifik dan dapat ditindaklanjuti",
-        },
-        {
-            soal: `Berdasarkan modul "${modul}": Saat terjadi kesalahpahaman di rapat tim, sikap terbaik adalah...`,
-            pilihan: [
-                "Mengabaikan perbedaan pendapat",
-                "Merangkum poin masing-masing lalu menyepakati langkah",
-                "Menyalahkan pihak yang terlambat bicara",
-            ],
-            jawaban: "Merangkum poin masing-masing lalu menyepakati langkah",
-        },
-        {
-            soal: `Berdasarkan modul "${modul}": Ringkasan hasil diskusi sebaiknya dibagikan...`,
-            pilihan: [
-                "Segera setelah rapat selesai agar tindak lanjut jelas",
-                "Hanya jika diminta atasan",
-                "Sebulan kemudian saat evaluasi",
-            ],
-            jawaban: "Segera setelah rapat selesai agar tindak lanjut jelas",
-        },
-    ];
-
-    return samples.map((s, idx) => ({
-        id: `gen-${Date.now()}-${idx}`,
-        soal: s.soal,
-        jawaban: s.jawaban,
-        pilihan: s.pilihan,
-        atribut,
-        level: 1,
-        aktif: true,
-        modul,
-    }));
-}
-
 export function GenerateSoalModal({
     isOpen,
     onOpenChange,
     atributOptions = DEFAULT_ATRIBUT,
-    onApprove,
+    onGenerate,
 }: GenerateSoalModalProps) {
     const [step, setStep] = React.useState<Step>("select");
     const [atribut, setAtribut] = React.useState("");
     const [level, setLevel] = React.useState<"" | "1" | "2">("");
     const [progress, setProgress] = React.useState(0);
     const [generated, setGenerated] = React.useState<SoalItem[]>([]);
-    const [errors, setErrors] = React.useState<{ atribut?: string; level?: string }>({});
+    const [errors, setErrors] = React.useState<{ atribut?: string; level?: string; generate?: string }>({});
+    const [generationFailed, setGenerationFailed] = React.useState(false);
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = React.useState(false);
+    const generateControllerRef = React.useRef<AbortController | null>(null);
+    const generateTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const cancelGeneration = React.useCallback(() => {
+        generateControllerRef.current?.abort();
+        generateControllerRef.current = null;
+        if (generateTimeoutRef.current) {
+            clearTimeout(generateTimeoutRef.current);
+            generateTimeoutRef.current = null;
+        }
+    }, []);
+
+    React.useEffect(() => cancelGeneration, [cancelGeneration]);
 
     const resetState = () => {
         setStep("select");
@@ -126,40 +66,18 @@ export function GenerateSoalModal({
         setProgress(0);
         setGenerated([]);
         setErrors({});
+        setGenerationFailed(false);
         setIsCancelConfirmOpen(false);
     };
 
     const handleClose = () => {
+        cancelGeneration();
         resetState();
         onOpenChange(false);
     };
 
-    React.useEffect(() => {
-        if (step !== "progress") return;
-        const timer = window.setInterval(() => {
-            setProgress((prev) => {
-                if (prev >= 100) {
-                    window.clearInterval(timer);
-                    return 100;
-                }
-                return Math.min(100, prev + 25);
-            });
-        }, 300);
-        return () => window.clearInterval(timer);
-    }, [step]);
-
-    React.useEffect(() => {
-        if (step === "progress" && progress >= 100 && atribut && level) {
-            const timeout = window.setTimeout(() => {
-                setGenerated(buildMockGenerated(atribut, level === "2" ? 2 : 1));
-                setStep("review");
-            }, 250);
-            return () => window.clearTimeout(timeout);
-        }
-    }, [step, progress, atribut, level]);
-
-    const handleStartGenerate = () => {
-        const nextErrors: { atribut?: string; level?: string } = {};
+    const handleStartGenerate = async () => {
+        const nextErrors: { atribut?: string; level?: string; generate?: string } = {};
         if (!atribut) nextErrors.atribut = "Pilih atribut terlebih dahulu.";
         if (!level) nextErrors.level = "Pilih level terlebih dahulu.";
         if (Object.keys(nextErrors).length > 0) {
@@ -168,12 +86,45 @@ export function GenerateSoalModal({
         }
         setProgress(15);
         setStep("progress");
+        setGenerationFailed(false);
+        setErrors((prev) => ({ ...prev, generate: undefined }));
+        const controller = new AbortController();
+        generateControllerRef.current = controller;
+        generateTimeoutRef.current = setTimeout(() => controller.abort(), 60_000);
+        try {
+            const result = await onGenerate({ atribut, level: level === "2" ? 2 : 1 }, controller.signal);
+            if (controller.signal.aborted) return;
+            if (!Array.isArray(result) || result.length === 0) {
+                throw new Error("AI tidak mengembalikan soal yang dapat ditampilkan.");
+            }
+            setGenerated(result);
+            setProgress(100);
+            setStep("review");
+        } catch (error) {
+            // The user closed the modal. Its state has already been reset, so
+            // do not write an error into the next session of the modal.
+            if (generateControllerRef.current !== controller) return;
+            if (controller.signal.aborted) {
+                setErrors({ generate: "Pembuatan soal dibatalkan atau AI tidak merespons dalam 60 detik. Silakan coba lagi." });
+            } else {
+                setErrors({ generate: error instanceof Error ? error.message : "Gagal membuat soal dari AI." });
+            }
+            // Keep the modal in the progress state and expose the real error;
+            // resetting to the initial form made failed requests look like a
+            // successful request that jumped backwards.
+            setGenerationFailed(true);
+        } finally {
+            if (generateControllerRef.current === controller) {
+                generateControllerRef.current = null;
+            }
+            if (generateTimeoutRef.current) {
+                clearTimeout(generateTimeoutRef.current);
+                generateTimeoutRef.current = null;
+            }
+        }
     };
 
-    const handleApprove = () => {
-        onApprove(generated);
-        handleClose();
-    };
+    const handleFinish = () => handleClose();
 
     const handleDiscardReview = () => {
         setIsCancelConfirmOpen(false);
@@ -209,12 +160,12 @@ export function GenerateSoalModal({
                                                 Generate soal
                                             </Modal.Heading>
                                             <p className="font-sans text-xs leading-relaxed text-[#525252]">
-                                                Pilih atribut dan level. Soal dibuat dari modul aktif atribut tersebut (modul sama untuk semua level, level hanya menentukan bentuk soal), 5 soal setiap generate. Hasilnya direview dulu sebelum dipublikasikan.
+                                                Pilih atribut dan level. AI akan membuat 5 soal dari sumber aktif dan langsung menyimpannya ke Bank Soal.
                                             </p>
                                         </div>
                                         <button
                                             type="button"
-                                            onClick={() => onOpenChange(false)}
+                                            onClick={handleClose}
                                             aria-label="Tutup modal"
                                             className="cursor-pointer rounded p-0.5 text-[#0A0A0A] transition-colors hover:bg-black/5"
                                         >
@@ -322,13 +273,14 @@ export function GenerateSoalModal({
                                         <p className="font-sans text-xs text-[#525252]">
                                             Pilih atribut dan level untuk melihat modul sumber.
                                         </p>
+                                        {errors.generate && <FieldError className="font-sans text-[11px] font-medium text-[#DC2626]">{errors.generate}</FieldError>}
                                     </Modal.Body>
 
                                     <Modal.Footer className="mt-4 flex flex-row items-center justify-start gap-2.5 p-0">
                                         <Button
                                             variant="white"
                                             size="sm"
-                                            onPress={() => onOpenChange(false)}
+                                            onPress={handleClose}
                                         >
                                             Batal
                                         </Button>
@@ -359,16 +311,22 @@ export function GenerateSoalModal({
                                         <span className="font-sans text-xs font-medium text-[#525252]">
                                             {progress}%
                                         </span>
+                                        {generationFailed && errors.generate && (
+                                            <FieldError className="font-sans text-[11px] font-medium text-[#DC2626]">
+                                                {errors.generate}
+                                            </FieldError>
+                                        )}
                                     </Modal.Body>
 
                                     <Modal.Footer className="mt-4 flex flex-row items-center justify-start p-0">
-                                        <Button
-                                            variant="white"
-                                            size="sm"
-                                            onPress={() => onOpenChange(false)}
-                                        >
-                                            Batalkan
-                                        </Button>
+                                        {generationFailed ? (
+                                            <>
+                                                <Button variant="white" size="sm" onPress={handleClose}>Tutup</Button>
+                                                <Button variant="coral" size="sm" onPress={handleStartGenerate}>Coba lagi</Button>
+                                            </>
+                                        ) : (
+                                            <Button variant="white" size="sm" onPress={handleClose}>Batalkan</Button>
+                                        )}
                                     </Modal.Footer>
                                 </>
                             )}
@@ -380,7 +338,7 @@ export function GenerateSoalModal({
                                             Review hasil generate
                                         </Modal.Heading>
                                         <p className="font-sans text-xs leading-relaxed text-[#525252]">
-                                            5 soal {atribut} Level {level}. Soal baru masuk ke Bank Soal setelah Anda setujui. Setelah itu tiap soal bisa diedit satu per satu.
+                                            5 soal {atribut} Level {level} berhasil dibuat dan langsung tersimpan di Bank Soal.
                                         </p>
                                     </Modal.Header>
 
@@ -431,9 +389,9 @@ export function GenerateSoalModal({
                                         <Button
                                             variant="coral"
                                             size="sm"
-                                            onPress={handleApprove}
+                                            onPress={handleFinish}
                                         >
-                                            Setujui &amp; Simpan
+                                            Selesai
                                         </Button>
                                     </Modal.Footer>
                                 </>

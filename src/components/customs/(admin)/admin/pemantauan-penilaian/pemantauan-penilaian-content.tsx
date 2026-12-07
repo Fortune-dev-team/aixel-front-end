@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progressbar";
 import { TablePagination } from "../widgets/table-pagination";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface UncertainCaseItem {
     id: string;
@@ -23,7 +25,9 @@ interface ConsistencyItem {
     note?: string;
 }
 
-const UNCERTAIN_COLUMNS: DataTableColumn<UncertainCaseItem>[] = [
+const UNCERTAIN_COLUMNS = (
+    onResolve: (row: UncertainCaseItem) => void,
+): DataTableColumn<UncertainCaseItem>[] => [
     { key: "anggota", label: "Anggota", align: "left" },
     { key: "atribut", label: "Atribut", align: "left" },
     { key: "skor", label: "Skor", align: "left" },
@@ -32,8 +36,8 @@ const UNCERTAIN_COLUMNS: DataTableColumn<UncertainCaseItem>[] = [
         key: "id",
         label: "Aksi",
         align: "left",
-        render: () => (
-            <Button variant="white" size="sm">
+        render: (row) => (
+            <Button variant="white" size="sm" onPress={() => onResolve(row)}>
                 Koreksi manual
             </Button>
         ),
@@ -98,18 +102,105 @@ const CONSISTENCY_DATA: ConsistencyItem[] = [
 export function PemantauanPenilaianContent() {
     const [uncertainPage, setUncertainPage] = useState(1);
     const [consistencyPage, setConsistencyPage] = useState(1);
+    const [uncertainRows, setUncertainRows] = useState(UNCERTAIN_DATA);
+    const [consistencyRows, setConsistencyRows] = useState(CONSISTENCY_DATA);
+    const [scoreRows, setScoreRows] = useState([
+        { label: "Komunikasi", score: 92, note: "Mungkin terlalu longgar" },
+        { label: "Problem Solving", score: 60, note: "Wajar" },
+        { label: "Kepemimpinan", score: 8, note: "Mungkin terlalu ketat atau bahan kurang" },
+    ]);
+
+    const loadMonitoringData = useCallback(async () => {
+        const [distribution, uncertain, checks, generationRuns, gradingRuns] =
+            await Promise.all([
+                api.aiAssessment.scoreDistribution<Array<{
+                    rubric_id: string;
+                    average_score: number | string | null;
+                    grading_count: number;
+                }>>(),
+                api.aiAssessment.uncertainCases<Array<{
+                    answer_id: string;
+                    attempt_id: string;
+                    total_score: number;
+                    reasoning: string | null;
+                    rubric_id: string;
+                }>>(),
+                api.aiAssessment.consistencyChecks<Array<{
+                    id: string;
+                    attempt_answer_id: string;
+                    scores: number[] | null;
+                    is_consistent: boolean;
+                }>>(),
+                api.aiAssessment.generationRuns<Array<{ id: string }>>(),
+                api.aiAssessment.gradingRuns<Array<{ id: string }>>(),
+            ]);
+
+        setScoreRows(
+            distribution.slice(0, 3).map((item) => ({
+                label: item.rubric_id,
+        score: Math.max(0, Math.min(4, Number(item.average_score ?? 0))),
+                note: `${item.grading_count} penilaian`,
+            })),
+        );
+        setUncertainRows(
+            uncertain.map((item) => ({
+                id: item.answer_id,
+                anggota: item.attempt_id,
+                atribut: item.rubric_id,
+                skor: `${item.total_score}/4`,
+                catatanAi: item.reasoning ?? "-",
+            })),
+        );
+        setConsistencyRows(
+            checks.map((item) => ({
+                id: item.id,
+                jawaban: item.attempt_answer_id,
+                skorTigaKali: (item.scores ?? []).join(", "),
+                status: item.is_consistent ? "Aktif" : "Belum lulus",
+                note: item.is_consistent ? undefined : "rubrik perlu diperbaiki",
+            })),
+        );
+        void generationRuns;
+        void gradingRuns;
+    }, []);
+
+    useEffect(() => {
+        void Promise.resolve().then(loadMonitoringData).catch(reportAdminApiError);
+    }, [loadMonitoringData]);
+
+    const handleResolve = async (row: UncertainCaseItem) => {
+        const scoreText = window.prompt("Masukkan skor hasil koreksi (0-4).");
+        if (scoreText === null) return;
+        const score = Number(scoreText);
+        const reason = window.prompt("Masukkan alasan koreksi (minimal 10 karakter).");
+        if (!Number.isFinite(score) || !reason) {
+            reportAdminApiError(new Error("Skor dan alasan koreksi wajib diisi."));
+            return;
+        }
+        try {
+            await api.aiAssessment.resolveUncertainCase({
+                pathParams: { answerId: row.id },
+                body: { score, reason },
+            });
+            await loadMonitoringData();
+        } catch (error) {
+            reportAdminApiError(error);
+        }
+    };
+
+    const uncertainColumns = UNCERTAIN_COLUMNS((row) => void handleResolve(row));
 
     const ITEMS_PER_PAGE = 5;
-    const uncertainTotalPages = Math.max(1, Math.ceil(UNCERTAIN_DATA.length / ITEMS_PER_PAGE));
+    const uncertainTotalPages = Math.max(1, Math.ceil(uncertainRows.length / ITEMS_PER_PAGE));
     const currentUncertainPage = Math.min(uncertainPage, uncertainTotalPages);
-    const paginatedUncertainData = UNCERTAIN_DATA.slice(
+    const paginatedUncertainData = uncertainRows.slice(
         (currentUncertainPage - 1) * ITEMS_PER_PAGE,
         currentUncertainPage * ITEMS_PER_PAGE
     );
 
-    const consistencyTotalPages = Math.max(1, Math.ceil(CONSISTENCY_DATA.length / ITEMS_PER_PAGE));
+    const consistencyTotalPages = Math.max(1, Math.ceil(consistencyRows.length / ITEMS_PER_PAGE));
     const currentConsistencyPage = Math.min(consistencyPage, consistencyTotalPages);
-    const paginatedConsistencyData = CONSISTENCY_DATA.slice(
+    const paginatedConsistencyData = consistencyRows.slice(
         (currentConsistencyPage - 1) * ITEMS_PER_PAGE,
         currentConsistencyPage * ITEMS_PER_PAGE
     );
@@ -136,39 +227,39 @@ export function PemantauanPenilaianContent() {
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between text-sm">
                             <span className="font-mono text-xs font-semibold text-black">
-                                Komunikasi · lulus 92%
+                                {scoreRows[0]?.label ?? "Komunikasi"} · rata-rata {scoreRows[0]?.score ?? 0}/4
                             </span>
                             <Chip variant="neutral" className="text-xs">
-                                Mungkin terlalu longgar
+                                {scoreRows[0]?.note ?? "Mungkin terlalu longgar"}
                             </Chip>
                         </div>
-                        <ProgressBar value={92} size="md" />
+                        <ProgressBar value={(scoreRows[0]?.score ?? 0) * 25} size="md" />
                     </div>
 
                     {/* Item 2 */}
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between text-sm">
                             <span className="font-mono text-xs font-semibold text-black">
-                                Problem Solving · lulus 60%
+                                {scoreRows[1]?.label ?? "Problem Solving"} · rata-rata {scoreRows[1]?.score ?? 0}/4
                             </span>
                             <Chip variant="neutral" className="text-xs">
-                                Wajar
+                                {scoreRows[1]?.note ?? "Wajar"}
                             </Chip>
                         </div>
-                        <ProgressBar value={60} size="md" />
+                        <ProgressBar value={(scoreRows[1]?.score ?? 0) * 25} size="md" />
                     </div>
 
                     {/* Item 3 */}
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between text-sm">
                             <span className="font-mono text-xs font-semibold text-black">
-                                Kepemimpinan · lulus 8%
+                                {scoreRows[2]?.label ?? "Kepemimpinan"} · rata-rata {scoreRows[2]?.score ?? 0}/4
                             </span>
                             <Chip variant="neutral" className="text-xs">
-                                Mungkin terlalu ketat atau bahan kurang
+                                {scoreRows[2]?.note ?? "Mungkin terlalu ketat atau bahan kurang"}
                             </Chip>
                         </div>
-                        <ProgressBar value={8} size="md" />
+                        <ProgressBar value={(scoreRows[2]?.score ?? 0) * 25} size="md" />
                     </div>
                 </div>
             </div>
@@ -180,7 +271,7 @@ export function PemantauanPenilaianContent() {
                 </h2>
                 <DataTable<UncertainCaseItem>
                     ariaLabel="Tabel Kasus Tidak Pasti"
-                    columns={UNCERTAIN_COLUMNS}
+                    columns={uncertainColumns}
                     rows={paginatedUncertainData}
                 />
                 <TablePagination

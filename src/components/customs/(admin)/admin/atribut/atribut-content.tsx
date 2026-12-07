@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
 import { TablePagination } from "../widgets/table-pagination";
 import { TambahAtributModal } from "./modals/tambah-atribut-modal";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface AtributItem {
     id: string;
@@ -16,32 +18,9 @@ interface AtributItem {
     indikator: string;
 }
 
-const INITIAL_DATA: AtributItem[] = [
-    {
-        id: "1",
-        atribut: "Komunikasi",
-        kategori: "Soft Skill",
-        level: 3,
-        indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
-    },
-    {
-        id: "2",
-        atribut: "Problem Solving",
-        kategori: "Soft Skill",
-        level: 3,
-        indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
-    },
-    {
-        id: "3",
-        atribut: "Kepemimpinan",
-        kategori: "Manajemen",
-        level: 3,
-        indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
-    },
-];
-
 export function AtributContent() {
-    const [rows, setRows] = useState<AtributItem[]>(INITIAL_DATA);
+    const [rows, setRows] = useState<AtributItem[]>([]);
+    const [categoryIds, setCategoryIds] = useState<Record<string, string>>({});
     const [page, setPage] = useState(1);
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<AtributItem | null>(null);
@@ -54,7 +33,62 @@ export function AtributContent() {
         currentPage * ITEMS_PER_PAGE
     );
 
-    const handleAddAtribut = ({
+    useEffect(() => {
+        const controller = new AbortController();
+        Promise.all([
+            api.attributes.list<Array<{
+                id: string;
+                name: string;
+                AttributeCategories_category_id?: { id: string; name: string } | null;
+                category?: { id: string; name: string } | null;
+            }>>({ signal: controller.signal }),
+            api.attributeCategories.list<Array<{ id: string; name: string }>>({ signal: controller.signal }),
+        ])
+            .then(async ([attributes, categories]) => {
+                const details = await Promise.all(
+                    attributes.map((item) =>
+                        api.attributes.getById<{
+                            id: string;
+                            levels: Array<{
+                                level_number: number;
+                                LevelIndicators_level_id_items?: Array<{ description: string }>;
+                                indicators?: Array<{ description: string }>;
+                            }>;
+                        }>({ pathParams: { id: item.id }, signal: controller.signal }),
+                    ),
+                );
+                if (controller.signal.aborted) return;
+                setCategoryIds(
+                    Object.fromEntries(categories.map((category) => [category.name, category.id])),
+                );
+                setRows(
+                    details.map((detail, index) => {
+                        const attribute = attributes[index];
+                        return {
+                            id: detail.id,
+                            atribut: attribute.name,
+                            kategori:
+                                attribute.category?.name ??
+                                attribute.AttributeCategories_category_id?.name ??
+                                "-",
+                            level: detail.levels.length,
+                            indikator: detail.levels
+                                .flatMap((level) =>
+                                    (level.indicators ?? level.LevelIndicators_level_id_items ?? [])
+                                        .map((indicator) => indicator.description),
+                                )
+                                .join(" · "),
+                        };
+                    }),
+                );
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) reportAdminApiError(error);
+            });
+        return () => controller.abort();
+    }, []);
+
+    const handleAddAtribut = async ({
         nama,
         kategori,
         level,
@@ -63,30 +97,70 @@ export function AtributContent() {
         kategori: string;
         level: 1 | 2 | 3;
     }) => {
-        const indikatorByLevel: Record<1 | 2 | 3, string> = {
-            1: "L1 konseptual",
-            2: "L1 konseptual · L2 studi kasus",
-            3: "L1 konseptual · L2 studi kasus · L3 wawancara",
-        };
-        setRows((prev) => [
-            ...prev,
-            {
-                id: String(Date.now()),
-                atribut: nama,
-                kategori,
-                level,
-                indikator: indikatorByLevel[level],
-            },
-        ]);
-        toast.success(`Atribut "${nama}" berhasil ditambahkan.`, { timeout: 4000 });
+        try {
+            let categoryId = categoryIds[kategori];
+            if (!categoryId) {
+                const category = await api.adminAttributeCategories.create<{ id: string }>({
+                    body: {
+                        name: kategori,
+                        slug: kategori
+                            .normalize("NFD")
+                            .replace(/[\u0300-\u036f]/g, "")
+                            .toLowerCase()
+                            .replace(/[^a-z0-9]+/g, "-")
+                            .replace(/^-|-$/g, ""),
+                    },
+                });
+                categoryId = category.id;
+                setCategoryIds((previous) => ({ ...previous, [kategori]: categoryId }));
+            }
+            const created = await api.adminAttributes.create<{ id: string }>({
+                body: {
+                    code: nama
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "")
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]+/g, "_")
+                        .replace(/^_|_$/g, ""),
+                    name: nama,
+                    category_id: categoryId,
+                },
+            });
+            await Promise.all(
+                Array.from({ length: level }, (_, index) =>
+                    api.adminLevels.create({
+                        pathParams: { id: created.id },
+                        body: { level_number: index + 1 },
+                    }),
+                ),
+            );
+            setRows((prev) => [
+                ...prev,
+                {
+                    id: created.id,
+                    atribut: nama,
+                    kategori,
+                    level,
+                    indikator: "",
+                },
+            ]);
+            toast.success(`Atribut "${nama}" berhasil ditambahkan.`, { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
-    const handleDeleteAtribut = () => {
+    const handleDeleteAtribut = async () => {
         if (!deleteTarget) return;
         const deletedName = deleteTarget.atribut;
-        setRows((prev) => prev.filter((item) => item.id !== deleteTarget.id));
-        setDeleteTarget(null);
-        toast.success(`Atribut "${deletedName}" berhasil dihapus.`, { timeout: 4000 });
+        try {
+            await api.adminAttributes.archive({ pathParams: { id: deleteTarget.id } });
+            setRows((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+            setDeleteTarget(null);
+            toast.success(`Atribut "${deletedName}" berhasil dihapus.`, { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
     const columns: DataTableColumn<AtributItem>[] = [

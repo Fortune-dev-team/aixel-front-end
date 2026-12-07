@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { toast } from "@heroui/react";
+import React, { useEffect, useMemo, useState } from "react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,8 @@ import { Toggle } from "@/components/ui/toggle";
 import { ConfirmModal } from "../widgets/confirm-modal";
 import { TambahModulModal } from "./modals/tambah-modul-modal";
 import { TambahVideoArtikelModal } from "./modals/tambah-video-artikel-modal";
-import { Link } from "lucide-react";
+import { api } from "@/lib/api";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 type Jenis = "Modul" | "Video" | "Artikel";
 
@@ -23,24 +23,46 @@ interface MateriItem {
     aktif: boolean;
 }
 
-const INITIAL_DATA: MateriItem[] = [
-    { id: "1", judul: "Root Cause Analysis", jenis: "Modul", atribut: "Problem Solving", sumber: "root-cause-analysis.pdf", aktif: true },
-    { id: "2", judul: "Studi Kasus Komunikasi Tim", jenis: "Modul", atribut: "Komunikasi", sumber: "studi-kasus-komunikasi.pdf", aktif: true },
-    { id: "3", judul: "Dasar Presentasi Efektif", jenis: "Video", atribut: "Komunikasi", sumber: "link", aktif: false },
-    { id: "4", judul: "Matriks Prioritas", jenis: "Artikel", atribut: "Problem Solving", sumber: "link", aktif: true },
-    { id: "5", judul: "Fasilitasi Konflik Tim", jenis: "Video", atribut: "Kepemimpinan", sumber: "link", aktif: true },
-    { id: "6", judul: "Dasar Kepemimpinan", jenis: "Artikel", atribut: "Kepemimpinan", sumber: "link", aktif: true },
-];
+type KnowledgeSourceResponse = {
+    id: string;
+    title: string;
+    source_type: string | null;
+    origin: string | null;
+    url: string | null;
+    file_key: string | null;
+    status: string | null;
+    attribute?: { id: string; name: string } | null;
+};
+
+const toMateriItem = (source: KnowledgeSourceResponse): MateriItem => ({
+    id: source.id,
+    judul: source.title,
+    jenis: source.file_key
+        ? "Modul"
+        : source.source_type?.toUpperCase() === "ARTICLE"
+          ? "Artikel"
+          : "Video",
+    atribut: source.attribute?.name ?? "-",
+    sumber: source.file_key ?? source.url ?? source.origin ?? "-",
+    aktif: source.status === "ACTIVE",
+});
 
 export function SumberMateriContent() {
-    const [rows, setRows] = useState<MateriItem[]>(INITIAL_DATA);
+    const [rows, setRows] = useState<MateriItem[]>([]);
+    const [attributeScopes, setAttributeScopes] = useState<Record<string, {
+        attributeId: string;
+        levelId: string;
+    }>>({});
     const [atribut, setAtribut] = useState("");
     const [isAddModulOpen, setIsAddModulOpen] = useState(false);
     const [isAddVideoArtikelOpen, setIsAddVideoArtikelOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<MateriItem | null>(null);
     const [page, setPage] = useState(1);
 
-    const atributOptions = useMemo(() => Array.from(new Set(rows.map((r) => r.atribut))), [rows]);
+    const atributOptions = useMemo(
+        () => Array.from(new Set([...Object.keys(attributeScopes), ...rows.map((row) => row.atribut)])).filter((name) => name !== "-"),
+        [attributeScopes, rows],
+    );
     const filtered = atribut ? rows.filter((r) => r.atribut === atribut) : rows;
 
     const ITEMS_PER_PAGE = 5;
@@ -54,25 +76,87 @@ export function SumberMateriContent() {
         }
     };
 
-    const setAktif = (id: string, aktif: boolean) =>
-        setRows((list) => list.map((r) => (r.id === id ? { ...r, aktif } : r)));
+    useEffect(() => {
+        let active = true;
+        const loadSources = async () => {
+            const [sources, attributes] = await Promise.all([
+                api.adminKnowledgeManagement.list<{ items: KnowledgeSourceResponse[] }>({ query: { page: 1, limit: 100 } }),
+                api.attributes.list<Array<{ id: string; name: string }>>(),
+            ]);
+            const details = await Promise.all(
+                attributes.map((attribute) =>
+                    api.attributes.getById<{
+                        levels: Array<{ id: string; level_number: number }>;
+                    }>({ pathParams: { id: attribute.id } }),
+                ),
+            );
+            const scopes = Object.fromEntries(
+                attributes.map((attribute, index) => {
+                    const firstLevel = details[index].levels
+                        .slice()
+                        .sort((a, b) => a.level_number - b.level_number)[0];
+                    return [
+                        attribute.name,
+                        { attributeId: attribute.id, levelId: firstLevel?.id ?? "" },
+                    ];
+                }),
+            );
+            if (!active) return;
+            setAttributeScopes(scopes);
+            setRows(
+                sources.items.map(toMateriItem),
+            );
+        };
+        void loadSources().catch(reportAdminApiError);
+        return () => {
+            active = false;
+        };
+    }, []);
 
-    const handleAddModul = ({ judul, atribut: attr, fileName }: { judul: string; atribut: string; fileName: string }) => {
-        setRows((list) => [
-            ...list,
-            {
-                id: String(Date.now()),
-                judul,
-                jenis: "Modul",
-                atribut: attr,
-                sumber: fileName,
-                aktif: true,
-            },
-        ]);
-        toast.success("Modul berhasil ditambahkan.", { timeout: 4000 });
+    const setAktif = async (id: string, aktif: boolean) => {
+        try {
+            if (aktif) {
+                await api.adminKnowledgeManagement.activate({ pathParams: { id } });
+            } else {
+                await api.adminKnowledgeManagement.deactivate({ pathParams: { id } });
+            }
+            setRows((list) => list.map((r) => (r.id === id ? { ...r, aktif } : r)));
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
-    const handleAddVideoArtikel = ({
+    const handleAddModul = async ({
+        judul,
+        atribut: attr,
+        fileName,
+        file,
+    }: {
+        judul: string;
+        atribut: string;
+        fileName: string;
+        file: File;
+    }) => {
+        const scope = attributeScopes[attr];
+        if (!scope?.levelId) {
+            reportAdminApiError(new Error(`Atribut "${attr}" belum memiliki level.`));
+            return;
+        }
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("title", judul);
+        formData.append("attributeId", scope.attributeId);
+        formData.append("levelId", scope.levelId);
+        try {
+            await api.knowledgeBase.upload({ body: formData });
+            await refreshSources();
+        } catch (error) {
+            reportAdminApiError(error);
+        }
+        void fileName;
+    };
+
+    const handleAddVideoArtikel = async ({
         judul,
         atribut: attr,
         jenis,
@@ -83,30 +167,61 @@ export function SumberMateriContent() {
         jenis: "Video" | "Artikel";
         sumber: string;
     }) => {
-        setRows((list) => [
-            ...list,
-            {
-                id: String(Date.now()),
-                judul,
-                jenis,
-                atribut: attr,
-                sumber,
-                aktif: true,
-            },
-        ]);
-        toast.success(`${jenis} berhasil ditambahkan.`, { timeout: 4000 });
+        const scope = attributeScopes[attr];
+        if (!scope) {
+            reportAdminApiError(new Error(`Atribut "${attr}" tidak ditemukan.`));
+            return;
+        }
+        try {
+            const url = new URL(sumber);
+            if (url.protocol !== "http:" && url.protocol !== "https:") {
+                throw new Error("Tautan sumber harus menggunakan HTTP atau HTTPS.");
+            }
+            await api.adminKnowledgeManagement.create({
+                body: {
+                    title: judul,
+                    attribute_id: scope.attributeId,
+                    level_id: scope.levelId || undefined,
+                    source_type: jenis.toUpperCase(),
+                    origin: sumber,
+                    url: url.toString(),
+                },
+            });
+            await refreshSources();
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
-    const handleConfirmDelete = () => {
+    const refreshSources = async () => {
+        const result = await api.adminKnowledgeManagement.list<{ items: KnowledgeSourceResponse[] }>({
+            query: { page: 1, limit: 100 },
+        });
+        setRows(result.items.map(toMateriItem));
+    };
+
+    const handleConfirmDelete = async () => {
         if (!deleteTarget) return;
-        if (deleteTarget.aktif) {
-            setAktif(deleteTarget.id, false);
-            toast.success("Sumber materi dinonaktifkan.", { timeout: 4000 });
-        } else {
-            setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
-            toast.success("Sumber materi berhasil dihapus.", { timeout: 4000 });
+        try {
+            if (deleteTarget.aktif) {
+                await api.adminKnowledgeManagement.deactivate({
+                    pathParams: { id: deleteTarget.id },
+                });
+                setRows((list) =>
+                    list.map((row) =>
+                        row.id === deleteTarget.id ? { ...row, aktif: false } : row,
+                    ),
+                );
+            } else {
+                await api.adminKnowledgeManagement.remove({
+                    pathParams: { id: deleteTarget.id },
+                });
+                setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
+            }
+            setDeleteTarget(null);
+        } catch (error) {
+            reportAdminApiError(error);
         }
-        setDeleteTarget(null);
     };
 
     const columns: DataTableColumn<MateriItem>[] = [
@@ -122,17 +237,14 @@ export function SumberMateriContent() {
             key: "sumber",
             label: "Asal atau berkas",
             align: "left",
-            render: (row) => (
-				// when implementing, replace with actual link
-				<a href={`materi/${row.id}`}> 
-					<span className="flex items-center gap-2 max-w-44 truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
-						{row.jenis !== "Modul" ? (
-							<Link className="h-2 w-2" />
-						) : null}
-						{row.sumber}
-              		</span>
-				</a>
-            )
+            render: (row) =>
+                row.jenis === "Modul" ? (
+                    <span className="inline-block max-w-[11rem] truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
+                        {row.sumber}
+                    </span>
+                ) : (
+                    <span className="text-xs">{row.sumber}</span>
+                ),
         },
         {
             key: "aktif",

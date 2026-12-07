@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { toast } from "@heroui/react"
-import { DEFAULT_JADWAL_SLOTS, MOCK_PERMINTAAN_ITEMS } from "./constants"
+import { api } from "@/lib/api"
+import { formatMentorDateTime, listMentorInbox } from "@/lib/mentor-workflows"
 import type {
     JadwalSlotOption,
     PermintaanItem,
@@ -18,8 +19,8 @@ interface UsePermintaanOptions {
 }
 
 export function usePermintaan({
-    initialItems = MOCK_PERMINTAAN_ITEMS,
-    availableSlots = DEFAULT_JADWAL_SLOTS,
+    initialItems = [],
+    availableSlots = [],
     onApprove,
     onReject,
     onProposeSchedule,
@@ -35,33 +36,70 @@ export function usePermintaan({
     const [proposeTarget, setProposeTarget] =
         React.useState<PermintaanItem | null>(null)
 
+    const loadInbox = React.useCallback(async (signal?: AbortSignal) => {
+        const requests = await listMentorInbox(undefined, signal)
+        return requests.map((request) => {
+            const interview = request.interview
+            const selectedSlot = interview?.slots.find((slot) => slot.status === "SELECTED")
+            const teamSlot = interview?.slots.find((slot) => slot.proposerRole === "TEAM")
+            const normalizedStatus = request.status.toUpperCase()
+            return {
+                id: request.id,
+                interviewId: interview?.id,
+                kandidatId: request.mentee?.id ?? "",
+                peranAtribut: `Mentee ${request.attribute?.name ?? "Atribut"}`,
+                namaMentee: request.mentee?.fullName ?? "Mentee",
+                jadwalDiajukan: formatMentorDateTime(
+                    interview?.scheduledStart ?? selectedSlot?.startAt ?? teamSlot?.startAt,
+                ),
+                catatan: request.message,
+                status: normalizedStatus === "REJECTED"
+                    ? "Ditolak" as const
+                    : normalizedStatus === "ACCEPTED"
+                      ? "Dijadwalkan" as const
+                      : normalizedStatus.includes("WAIT")
+                        ? "Menunggu respon" as const
+                        : "Menunggu" as const,
+            }
+        })
+    }, [])
+
     React.useEffect(() => {
-        setItems(initialItems)
-        setViewState(initialItems.length > 0 ? "active" : "empty")
-    }, [initialItems])
+        if (initialItems.length > 0) return
+        const controller = new AbortController()
+        void loadInbox(controller.signal).then((nextItems) => {
+            if (!controller.signal.aborted) setItems(nextItems)
+        }).catch((error: unknown) => {
+            if (!controller.signal.aborted) {
+                toast(error instanceof Error ? error.message : "Gagal memuat permintaan mentor.", { variant: "danger" })
+            }
+        })
+        return () => controller.abort()
+    }, [initialItems.length, loadInbox])
+
+    const refreshItems = async () => {
+        setItems(await loadInbox())
+    }
 
     const handleViewStateChange = (nextState: PermintaanViewState) => {
         setViewState(nextState)
         if (nextState === "empty") {
             setItems([])
         } else {
-            setItems(initialItems.length > 0 ? initialItems : MOCK_PERMINTAAN_ITEMS)
+            setItems(initialItems)
         }
     }
 
     const handleApprove = async (id: string) => {
         try {
             setIsProcessing(true)
-            await onApprove?.(id)
+            if (onApprove) await onApprove(id)
+            else await api.mentoring.acceptRequest({ pathParams: { id } })
 
-            setItems((prev) =>
-                prev.map((item) =>
-                    item.id === id ? { ...item, status: "Dijadwalkan" } : item
-                )
-            )
+            await refreshItems()
             toast("Permintaan jadwal disetujui.", { variant: "success" })
-        } catch {
-            toast("Gagal menyetujui permintaan.", { variant: "danger" })
+        } catch (error) {
+            toast(error instanceof Error ? error.message : "Gagal menyetujui permintaan.", { variant: "danger" })
         } finally {
             setIsProcessing(false)
         }
@@ -70,17 +108,14 @@ export function usePermintaan({
     const handleReject = async (id: string, alasan: string): Promise<boolean> => {
         try {
             setIsProcessing(true)
-            await onReject?.(id, alasan)
+            if (onReject) await onReject(id, alasan)
+            else await api.mentoring.rejectRequest({ pathParams: { id }, body: { reason: alasan } })
 
-            setItems((prev) =>
-                prev.map((item) =>
-                    item.id === id ? { ...item, status: "Ditolak" } : item
-                )
-            )
+            await refreshItems()
             toast("Permintaan jadwal ditolak.", { variant: "success" })
             return true
-        } catch {
-            toast("Gagal menolak permintaan.", { variant: "danger" })
+        } catch (error) {
+            toast(error instanceof Error ? error.message : "Gagal menolak permintaan.", { variant: "danger" })
             return false
         } finally {
             setIsProcessing(false)
@@ -93,24 +128,24 @@ export function usePermintaan({
     ): Promise<boolean> => {
         try {
             setIsProcessing(true)
-            await onProposeSchedule?.(id, slotId)
+            if (onProposeSchedule) await onProposeSchedule(id, slotId)
+            else {
+                const request = items.find((item) => item.id === id)
+                const chosenSlot = availableSlots.find((slot) => slot.id === slotId)
+                if (!request?.interviewId || !chosenSlot?.startAt || !chosenSlot.endAt) {
+                    throw new Error("Interview atau waktu alternatif tidak tersedia.")
+                }
+                await api.interviews.proposeAlternativeSlot({
+                    pathParams: { id: request.interviewId },
+                    body: { slot: { startAt: chosenSlot.startAt, endAt: chosenSlot.endAt } },
+                })
+            }
 
-            const chosenSlot = availableSlots.find((s) => s.id === slotId)
-            setItems((prev) =>
-                prev.map((item) =>
-                    item.id === id
-                        ? {
-                            ...item,
-                            jadwalDiajukan: chosenSlot?.label ?? item.jadwalDiajukan,
-                            status: "Menunggu respon",
-                        }
-                        : item
-                )
-            )
+            await refreshItems()
             toast("Usulan jadwal lain berhasil dikirim.", { variant: "success" })
             return true
-        } catch {
-            toast("Gagal mengusulkan jadwal lain.", { variant: "danger" })
+        } catch (error) {
+            toast(error instanceof Error ? error.message : "Gagal mengusulkan jadwal lain.", { variant: "danger" })
             return false
         } finally {
             setIsProcessing(false)

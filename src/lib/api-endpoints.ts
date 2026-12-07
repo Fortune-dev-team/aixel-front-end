@@ -85,6 +85,8 @@ export const api = {
     questionBank: {
         list: endpoint("GET", "/levels/{levelId}/questions"),
         create: endpoint("POST", "/admin/question-bank"),
+        generate: endpoint("POST", "/admin/question-bank/generate"),
+        update: endpoint("PATCH", "/admin/question-bank/{id}"),
         approve: endpoint("PATCH", "/admin/question-bank/{id}/approve"),
         retire: endpoint("PATCH", "/admin/question-bank/{id}/retire"),
     },
@@ -121,6 +123,7 @@ export const api = {
     },
     mentor: {
         getMenteeSummary: endpoint("GET", "/mentor/mentees/{id}"),
+        getInterviewRubrics: endpoint("GET", "/mentor/rubrics"),
         listForGoal: endpoint("GET", "/goals/{goalId}/mentors"),
         getForGoal: endpoint("GET", "/goals/{goalId}/mentors/{mentorId}"),
     },
@@ -138,6 +141,12 @@ export const api = {
         getMyAttributes: endpoint("GET", "/member-attributes/me"),
         getMyHistory: endpoint("GET", "/member-attributes/me/history"),
         getMyAttributeById: endpoint("GET", "/member-attributes/{id}"),
+        respondToMentorInvitation: endpoint("POST", "/member-attributes/{id}/mentor-invitation/respond"),
+    },
+    adminMemberAttributes: {
+        list: endpoint("GET", "/admin/member-attributes"),
+        assign: endpoint("POST", "/admin/member-attributes"),
+        updateMentorAvailability: endpoint("PATCH", "/admin/member-attributes/{id}/mentor-status"),
     },
     profile: {
         getMyProfile: endpoint("GET", "/users/me/profile"),

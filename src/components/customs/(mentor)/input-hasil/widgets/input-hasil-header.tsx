@@ -1,18 +1,6 @@
 "use client"
 
-import { Button } from "@heroui/react"
-import { cn } from "@/lib/utils"
-import type { InputHasilViewState } from "../interfaces"
-
-interface InputHasilHeaderProps {
-    viewState?: InputHasilViewState
-    onViewStateChange?: (state: InputHasilViewState) => void
-}
-
-export function InputHasilHeader({
-    viewState,
-    onViewStateChange,
-}: InputHasilHeaderProps) {
+export function InputHasilHeader() {
     return (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
             <div>

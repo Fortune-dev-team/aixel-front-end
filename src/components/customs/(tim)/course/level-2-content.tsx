@@ -4,16 +4,15 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip } from "@/components/ui/Chip";
-import {
-    LEVEL2_CASE_PROMPTS,
-    LEVEL2_FAILED_RUBRIC,
-    LEVEL2_PASSED_RUBRIC,
-} from "./constants";
+import { toast } from "@heroui/react";
+import { api } from "@/lib/api-endpoints";
+import { asArray, asRecord, text } from "@/lib/role-data";
 import type { CaseRubricRow } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
-import { AnswerFeedbackModal } from "./widgets/answer-feedback-modal";
+import { ConfirmModal } from "./widgets/confirm-modal";
 import { CourseHeader } from "./widgets/course-header";
 
 type Level2Step = "materi" | "latihan" | "hasil";
@@ -27,77 +26,173 @@ const RUBRIC_COLUMNS: DataTableColumn<CaseRubricRow>[] = [
 
 export function Level2Content() {
     const router = useRouter();
-    const { selectedGoal, progress, updateLevelStatus } = useCourseProgress();
+    const { hasGoal, selectedGoal, updateLevelStatus } = useCourseProgress();
 
     const [step, setStep] = React.useState<Level2Step>("materi");
-    const [caseIndex, setCaseIndex] = React.useState(0);
-    const [answers, setAnswers] = React.useState<Record<number, string>>({});
     const [answerText, setAnswerText] = React.useState("");
-    const [feedback, setFeedback] = React.useState(false);
+    const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isPassed, setIsPassed] = React.useState(false);
+    const [rubricRows, setRubricRows] = React.useState<CaseRubricRow[]>([]);
+    const [resultFeedback, setResultFeedback] = React.useState("");
+    const [levelId, setLevelId] = React.useState<string | null>(null);
+    const [attemptId, setAttemptId] = React.useState<string | null>(null);
+    const [questionId, setQuestionId] = React.useState<string | null>(null);
+    const [remotePrompt, setRemotePrompt] = React.useState<string | null>(null);
+    const [materialId, setMaterialId] = React.useState<string | null>(null);
+    const [materialTitle, setMaterialTitle] = React.useState("");
+    const [materialSummary, setMaterialSummary] = React.useState("");
 
-    const currentCasePrompt = LEVEL2_CASE_PROMPTS[caseIndex];
-    const isLastCase = caseIndex === LEVEL2_CASE_PROMPTS.length - 1;
+    React.useEffect(() => {
+        if (!selectedGoal.id) return;
+        const controller = new AbortController();
+        const load = async () => {
+            try {
+                const response = await api.goals.getById({
+                    pathParams: { id: selectedGoal.id },
+                    signal: controller.signal,
+                });
+                const goal = asRecord(response);
+                const level = asArray<Record<string, unknown>>(goal.levels).find(
+                    (item) => Number(asRecord(item.level).level_number) === 2,
+                );
+                const resolvedLevelId = text(asRecord(level?.level).id, text(level?.id, ""));
+                if (!resolvedLevelId) throw new Error("Level 2 belum tersedia untuk goal ini.");
+                setLevelId(resolvedLevelId || null);
+                const materials = asArray<Record<string, unknown>>(
+                    await api.courseMaterials.findAll({
+                        pathParams: { goalId: selectedGoal.id, levelId: resolvedLevelId },
+                        signal: controller.signal,
+                    }),
+                );
+                const material = materials[0];
+                setMaterialId(text(material?.id, "") || null);
+                setMaterialTitle(text(material?.title, ""));
+                setMaterialSummary(text(material?.summaryMd, ""));
+            } catch (error) {
+                if (!controller.signal.aborted) {
+                    toast.danger(
+                        error instanceof Error ? error.message : "Gagal memuat materi Level 2.",
+                        { timeout: 5000 },
+                    );
+                }
+            }
+        };
+        void Promise.resolve().then(load);
+        return () => controller.abort();
+    }, [selectedGoal.id]);
 
-    const handleStartCase = () => {
-        if (progress.level2 === "active") {
-            updateLevelStatus(selectedGoal.id, 2, "in_progress");
+    const currentCasePrompt = remotePrompt ?? "";
+
+    const handleStartCase = async () => {
+        if (!levelId) {
+            toast.danger("Level 2 belum tersedia untuk goal ini.", { timeout: 5000 });
+            return;
         }
-        setCaseIndex(0);
-        setAnswers({});
-        setAnswerText("");
-        setStep("latihan");
+        try {
+            if (materialId) {
+                await api.courseMaterials.saveProgress({
+                    pathParams: { goalId: selectedGoal.id, levelId, materialId },
+                });
+            }
+            const attempt = await api.aiAssessment.createAttempt<{
+                id: string;
+                questions?: Array<Record<string, unknown>>;
+            }>({ pathParams: { goalId: selectedGoal.id, levelId } });
+            const question = attempt.questions?.[0];
+            const resolvedQuestionId = text(question?.question_id, text(question?.id, ""));
+            const prompt = text(question?.stem, "");
+            if (!attempt.id || !resolvedQuestionId || !prompt) {
+                throw new Error("Server tidak mengembalikan studi kasus yang valid.");
+            }
+            setAttemptId(attempt.id);
+            setQuestionId(resolvedQuestionId);
+            setRemotePrompt(prompt);
+            setAnswerText("");
+            setRubricRows([]);
+            setResultFeedback("");
+            setStep("latihan");
+        } catch (error) {
+            toast.danger(
+                error instanceof Error ? error.message : "Gagal memulai studi kasus.",
+                { timeout: 5000 },
+            );
+        }
     };
 
-    const handleFinishCases = () => {
-        // Dummy result for the frontend preview; answers are not evaluated yet.
-        const passed = true;
-
-        setIsPassed(passed);
-
-        if (passed) {
-            updateLevelStatus(selectedGoal.id, 2, "passed");
-        }
-
-        setStep("hasil");
-    };
-
-    const handleSubmitCase = () => {
+    const handleConfirmSubmit = async () => {
+        setIsConfirmOpen(false);
         const trimmed = answerText.trim();
+        if (!attemptId || !questionId || !trimmed) {
+            toast.danger("Lengkapi jawaban sebelum mengirim.", { timeout: 5000 });
+            return;
+        }
+        try {
+            setIsSubmitting(true);
+            await api.aiAssessment.saveAnswer({
+                pathParams: { attemptId, questionId },
+                body: { answerText: trimmed },
+            });
+            await api.aiAssessment.submitAttempt({ pathParams: { attemptId } });
 
-        if (!trimmed || isSubmitting) return;
-
-        setAnswers((prev) => ({
-            ...prev,
-            [caseIndex]: trimmed,
-        }));
-
-        setIsSubmitting(true);
-        setFeedback(true);
-    };
-
-    const handleContinueCase = () => {
-        if (!feedback) return;
-
-        setFeedback(false);
-        setIsSubmitting(false);
-        setAnswerText("");
-
-        if (isLastCase) {
-            handleFinishCases();
-        } else {
-            setCaseIndex((prev) => prev + 1);
+            let result: {
+                status?: string;
+                passed?: boolean | null;
+                feedback_summary?: string | null;
+                answers?: Array<Record<string, unknown>>;
+            } | null = null;
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                result = await api.aiAssessment.getAttemptResult<{
+                    status?: string;
+                    passed?: boolean | null;
+                    feedback_summary?: string | null;
+                    answers?: Array<Record<string, unknown>>;
+                }>({
+                    pathParams: { attemptId },
+                });
+                if (result.status === "GRADED") break;
+                if (result.status === "GRADING_FAILED" || result.status === "FAILED") {
+                    throw new Error("Penilaian AI gagal diproses.");
+                }
+                await new Promise((resolve) => window.setTimeout(resolve, 1000));
+            }
+            if (result?.status !== "GRADED" || typeof result.passed !== "boolean") {
+                throw new Error("Penilaian masih diproses. Muat ulang halaman beberapa saat lagi.");
+            }
+            const scores = (result.answers ?? []).flatMap((answer) =>
+                asArray<Record<string, unknown>>(answer.criterion_scores),
+            );
+            setRubricRows(
+                scores.map((score, index) => {
+                    const value = Number(score.score);
+                    return {
+                        id: text(score.criterionId, `criterion-${index + 1}`),
+                        kriteria: `Kriteria ${index + 1}`,
+                        skor: Number.isFinite(value) ? `${value}/4` : "-",
+                        tingkat: value >= 4 ? "Capstone" : "Benchmark",
+                        deskripsi: text(score.evidence, ""),
+                    };
+                }),
+            );
+            setResultFeedback(text(result.feedback_summary, ""));
+            setIsPassed(result.passed);
+            if (result.passed) updateLevelStatus(selectedGoal.id, 2, "passed");
+            setStep("hasil");
+        } catch (error) {
+            toast.danger(
+                error instanceof Error ? error.message : "Gagal mengirim jawaban.",
+                { timeout: 5000 },
+            );
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
-    const handleRetryNewCase = () => {
-        setCaseIndex(0);
-        setAnswers({});
+    const handleRetryNewCase = async () => {
         setAnswerText("");
-        setIsSubmitting(false);
         setIsPassed(false);
-        setStep("latihan");
+        setStep("materi");
+        await handleStartCase();
     };
 
     const headerTitle =
@@ -107,10 +202,21 @@ export function Level2Content() {
 
     const headerSubtitle =
         step === "materi"
-            ? "Ringkasan materi dan buka sumber aslinya. Setelah itu lanjut ke latihan."
-            : step === "latihan"
-                ? "Kirim jawaban untuk setiap studi kasus. Hasil saat ini adalah simulasi frontend."
-                : "Semua jawaban telah dikirim. Hasil berikut hanya simulasi, bukan penilaian AI.";
+            ? "Baca ringkasan materi yang disiapkan admin, lalu lanjut ke latihan."
+            : "Evaluasi berdasarkan rubrik yang disetujui admin.";
+
+    if (!hasGoal || !selectedGoal.id) {
+        return (
+            <div className="w-full">
+                <CourseHeader
+                    title="Level 2: Studi kasus"
+                    subtitle="Pilih goal aktif untuk melanjutkan materi dan latihan."
+                    backHref="/team/course"
+                />
+                <EmptyState message="Belum ada goal aktif untuk Level 2." />
+            </div>
+        );
+    }
 
     return (
         <div className="w-full">
@@ -118,17 +224,6 @@ export function Level2Content() {
                 title={headerTitle}
                 subtitle={headerSubtitle}
                 backHref="/team/course"
-            />
-
-            <AnswerFeedbackModal
-                isOpen={feedback}
-                title="Jawaban terkirim!"
-                description={
-                    isLastCase
-                        ? "Semua studi kasus selesai. Lanjut untuk melihat hasil penilaian."
-                        : "Jawaban berhasil dicatat. Lanjut ke kasus berikutnya!"
-                }
-                onContinue={handleContinueCase}
             />
 
             {/* Step 1: Materi */}
@@ -139,19 +234,18 @@ export function Level2Content() {
                             Ringkasan materi
                         </h2>
                         <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-                            Baca ringkasan materi dan buka sumber aslinya. Setelah itu lanjut ke latihan.
+                            {materialSummary || "Materi belum tersedia untuk level ini."}
                         </p>
 
                         <div className="mt-4 flex flex-col justify-between gap-3 rounded-lg border-2 border-[#0A0A0A] bg-[#FDFCFA] px-4 py-3 sm:flex-row sm:items-center">
                             <span className="font-mono text-xs font-medium text-[#0A0A0A]">
-                                Dasar Presentasi Efektif · Video
+                                {materialTitle || "Materi belum tersedia"}
                             </span>
                             <Button
                                 variant="black"
                                 size="sm"
-                                onPress={() =>
-                                    window.open("https://www.youtube.com", "_blank", "noopener,noreferrer")
-                                }
+                                disabled={!materialTitle}
+                                onPress={() => undefined}
                             >
                                 Buka sumber
                             </Button>
@@ -169,91 +263,51 @@ export function Level2Content() {
             {/* Step 2: Latihan Kasus */}
             {step === "latihan" && (
                 <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                    <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                        Studi Kasus
-                    </h2>
+                    <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">Kasus</h2>
+                    <p className="mt-2 font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
+                        {currentCasePrompt}
+                    </p>
 
-                    <div className="mt-4 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <span className="font-mono text-xs font-bold">
-                                Kasus {caseIndex + 1} dari {LEVEL2_CASE_PROMPTS.length}
-                            </span>
-                            <span className="font-mono text-xs text-[#6B6B6B]">
-                                {Math.round(
-                                    ((caseIndex + 1) / LEVEL2_CASE_PROMPTS.length) * 100
-                                )}%
-                            </span>
-                        </div>
+                    <Textarea
+                        rows={6}
+                        size="md"
+                        resize="vertical"
+                        value={answerText}
+                        onChange={(e) => setAnswerText(e.target.value)}
+                        placeholder="Tulis jawaban Anda..."
+                        className="mt-4 bg-white"
+                    />
 
-                        <div className="h-2 overflow-hidden rounded-full bg-[#E5E5E5]">
-                            <div
-                                className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
-                                style={{
-                                    width: `${((caseIndex + 1) / LEVEL2_CASE_PROMPTS.length) * 100}%`,
-                                }}
-                            />
-                        </div>
-
-                        <p className="font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
-                            {currentCasePrompt}
-                        </p>
-
-                        <Textarea
-                            rows={6}
-                            size="md"
-                            resize="vertical"
-                            value={answerText}
-                            onChange={(e) => setAnswerText(e.target.value)}
-                            placeholder="Tulis jawaban Anda..."
-                            className="bg-white"
-                        />
-
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] text-[#6B6B6B]">
-                                Tidak ada batas minimal karakter.
-                            </span>
-
-                            <Button
-                                variant="coral"
-                                size="sm"
-                                onPress={handleSubmitCase}
-                                disabled={!answerText.trim() || isSubmitting}
-                            >
-                                Kirim Jawaban
-                            </Button>
-                        </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] text-[#6B6B6B]">
+                            {answerText.trim().length} karakter
+                        </span>
+                        <Button
+                            variant="coral"
+                            size="sm"
+                            disabled={isSubmitting}
+                            onPress={() => setIsConfirmOpen(true)}
+                        >
+                            Kirim jawaban
+                        </Button>
                     </div>
                 </div>
             )}
 
-            {/* Step 3: Hasil Penilaian (Simulasi) */}
+            {/* Step 3: Hasil Penilaian AI */}
             {step === "hasil" && (
                 <div className="space-y-4">
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                        <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                            Jawaban studi kasus
-                        </h2>
-                        <div className="mt-3 space-y-4">
-                            {LEVEL2_CASE_PROMPTS.map((prompt, index) => (
-                                <div
-                                    key={index}
-                                    className="border-t border-[#E5E5E5] pt-3 first:border-t-0 first:pt-0"
-                                >
-                                    <p className="font-sans text-xs font-medium leading-relaxed text-[#262626] sm:text-sm">
-                                        Kasus {index + 1}: {prompt}
-                                    </p>
-                                    <p className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#6B6B6B] sm:text-sm">
-                                        {answers[index]}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
+                        <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">Kasus</h2>
+                        <p className="mt-2 font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
+                            {currentCasePrompt}
+                        </p>
                     </div>
 
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
                         <div className="mb-4 flex items-center justify-between gap-3">
                             <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                Hasil penilaian (simulasi)
+                                Hasil penilaian AI
                             </h2>
 
                             <Chip
@@ -267,14 +321,11 @@ export function Level2Content() {
                         <DataTable
                             ariaLabel="Tabel rubrik penilaian AI"
                             columns={RUBRIC_COLUMNS}
-                            rows={isPassed ? LEVEL2_PASSED_RUBRIC : LEVEL2_FAILED_RUBRIC}
-                            pageSize={5}
+                            rows={rubricRows}
                         />
 
                         <p className="mt-3 font-sans text-xs text-[#6B6B6B]">
-                            {isPassed
-                                ? "Hasil ini hanya simulasi frontend, bukan hasil penilaian AI. Minimum tiap kriteria: 3. Level 3 terbuka."
-                                : "Minimum tiap kriteria: 3. Perbaiki kriteria bernilai rendah, lalu coba lagi dengan kasus baru."}
+                            {resultFeedback}
                         </p>
 
                         <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -308,6 +359,12 @@ export function Level2Content() {
                 </div>
             )}
 
+            <ConfirmModal
+                isOpen={isConfirmOpen}
+                message="Apakah Anda yakin ingin mengirim jawaban?"
+                onCancel={() => setIsConfirmOpen(false)}
+                onConfirm={handleConfirmSubmit}
+            />
         </div>
     );
 }

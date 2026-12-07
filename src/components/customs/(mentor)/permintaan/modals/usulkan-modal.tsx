@@ -32,13 +32,6 @@ export function UsulkanJadwalModal({
     const [selectedSlotId, setSelectedSlotId] = React.useState("")
     const [error, setError] = React.useState("")
 
-    React.useEffect(() => {
-        if (isOpen) {
-            setSelectedSlotId("")
-            setError("")
-        }
-    }, [isOpen])
-
     const handleSelectionChange = (key: Key | null) => {
         setSelectedSlotId(key ? String(key) : "")
         if (error) setError("")

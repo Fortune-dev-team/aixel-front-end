@@ -11,8 +11,7 @@ import { TesAwalTable } from "../tes-awal/tables/tes-awal-table"
 import { useTesAwal } from "../tes-awal/use-tes-awal"
 export function DashboardContent() {
     const {
-        demoState,
-        setDemoState,
+        userName,
         statItems,
         goals,
         ownedAttributes,
@@ -28,9 +27,7 @@ export function DashboardContent() {
     return (
         <div className="w-full">
             <DashboardHeader
-                userName="Alex"
-                demoState={demoState}
-                onDemoStateChange={setDemoState}
+                userName={userName}
             />
 
             <section

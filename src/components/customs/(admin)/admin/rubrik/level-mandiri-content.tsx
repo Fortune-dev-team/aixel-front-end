@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
@@ -10,51 +10,85 @@ import { TablePagination } from "../widgets/table-pagination";
 import { EditRubrikModal } from "./modals/edit-rubrik-modal";
 import { GenerateRubrikModal } from "./modals/generate-rubrik-modal";
 import { LihatRubrikModal } from "./modals/lihat-rubrik-modal";
+import { api } from "@/lib/api-endpoints";
+import { loadAdminRubrics } from "@/lib/admin-rubrics";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface LevelMandiriRubrikItem {
     id: string;
     atribut: string;
     status: "Disetujui" | "Draf" | "Belum ada";
     rubrikText: string;
+    rubricName: string;
+    rubricId?: string;
+    attributeId: string;
+    levelId?: string;
 }
 
-const INITIAL_DATA: LevelMandiriRubrikItem[] = [
-    {
-        id: "1",
-        atribut: "Komunikasi",
-        status: "Disetujui",
-        rubrikText:
-            "Skor 1-4 berdasarkan kejelasan penyampaian pesan, struktur argumen, empati terhadap audiens, dan tindak lanjut konkret.",
-    },
-    {
-        id: "2",
-        atribut: "Problem Solving",
-        status: "Disetujui",
-        rubrikText:
-            "Skor 1-4 berdasarkan ketepatan identifikasi akar masalah, analisis alternatif solusi, dan rencana mitigasi risiko.",
-    },
-    {
-        id: "3",
-        atribut: "Kepemimpinan",
-        status: "Draf",
-        rubrikText:
-            "Menilai kemampuan delegasi, pengambilan keputusan di bawah tekanan, dan mediasi konflik tim.",
-    },
-    {
-        id: "4",
-        atribut: "UI/UX",
-        status: "Belum ada",
-        rubrikText: "",
-    },
-];
-
 export function LevelMandiriContent() {
-    const [rows, setRows] = useState<LevelMandiriRubrikItem[]>(INITIAL_DATA);
+    const [rows, setRows] = useState<LevelMandiriRubrikItem[]>([]);
     const [page, setPage] = useState(1);
     const [generateTarget, setGenerateTarget] = useState<LevelMandiriRubrikItem | null>(null);
     const [reviewTarget, setReviewTarget] = useState<LevelMandiriRubrikItem | null>(null);
     const [approveTarget, setApproveTarget] = useState<LevelMandiriRubrikItem | null>(null);
     const [viewTarget, setViewTarget] = useState<LevelMandiriRubrikItem | null>(null);
+
+    const loadRows = useCallback(async () => {
+        const [attributes, rubrics] = await Promise.all([
+            api.attributes.list<Array<{ id: string; name: string }>>(),
+            loadAdminRubrics(),
+        ]);
+        const details = await Promise.all(
+            attributes.map((attribute) =>
+                api.attributes.getById<{
+                    levels: Array<{ id: string; level_number: number }>;
+                }>({ pathParams: { id: attribute.id } }),
+            ),
+        );
+        setRows(
+            attributes.map((attribute, index) => {
+                const levels = details[index].levels
+                    .slice()
+                    .sort((left, right) => left.level_number - right.level_number);
+                const level = levels[0];
+                const rubric = rubrics.find(
+                    (item) =>
+                        item.attribute_id === attribute.id &&
+                        item.rubric_type === "SELF_ASSESSMENT" &&
+                        item.status !== "ARCHIVED" &&
+                        (!level || item.level_id === level.id),
+                );
+                const status =
+                    rubric?.status === "APPROVED"
+                        ? "Disetujui"
+                        : rubric?.status === "DRAFT"
+                          ? "Draf"
+                          : "Belum ada";
+                return {
+                    id: rubric?.id ?? attribute.id,
+                    atribut: attribute.name,
+                    status,
+                    rubricName: rubric?.name ?? "",
+                    rubricId: rubric?.id,
+                    attributeId: attribute.id,
+                    levelId: rubric?.level_id ?? level?.id,
+                    rubrikText:
+                        rubric?.criteria
+                            .map((criterion) => {
+                                const descriptors = criterion.descriptors
+                                    .map((descriptor) => `${descriptor.score}. ${descriptor.descriptor}`)
+                                    .join("\n");
+                                return `${criterion.name}\n${descriptors}`;
+                            })
+                            .join("\n\n") ?? "",
+                };
+            }),
+        );
+    }, []);
+
+    useEffect(() => {
+        void Promise.resolve().then(loadRows).catch(reportAdminApiError);
+    }, [loadRows]);
 
     const ITEMS_PER_PAGE = 5;
     const totalPages = Math.max(1, Math.ceil(rows.length / ITEMS_PER_PAGE));
@@ -64,50 +98,70 @@ export function LevelMandiriContent() {
         currentPage * ITEMS_PER_PAGE
     );
 
-    const handleCompleteGenerate = () => {
+    const handleCompleteGenerate = async () => {
         if (!generateTarget) return;
-        const targetId = generateTarget.id;
-        const targetAtribut = generateTarget.atribut;
-        setRows((prev) =>
-            prev.map((item) =>
-                item.id === targetId
-                    ? {
-                          ...item,
-                          status: "Draf",
-                          rubrikText: `Draf rubrik AI untuk atribut ${targetAtribut}: menilai pemahaman konseptual, studi kasus, dan ketepatan solusi.`,
-                      }
-                    : item
-            )
-        );
-        setGenerateTarget(null);
-        toast.success(`Draf rubrik ${targetAtribut} berhasil dibuat.`, { timeout: 4000 });
+        if (!generateTarget.levelId) {
+            reportAdminApiError(new Error(`Atribut ${generateTarget.atribut} belum memiliki level.`));
+            setGenerateTarget(null);
+            return;
+        }
+        try {
+            const run = await api.adminAIGeneration.generateRubric<{ runId: string }>({
+                body: {
+                    attributeId: generateTarget.attributeId,
+                    levelId: generateTarget.levelId,
+                    name: `Rubrik ${generateTarget.atribut}`,
+                    rubricType: "SELF_ASSESSMENT",
+                    query: `Buat rubrik penilaian mandiri untuk atribut ${generateTarget.atribut}.`,
+                },
+            });
+            await api.adminAIGeneration.getGenerationRun({
+                pathParams: { id: run.runId },
+            });
+            await loadRows();
+            toast.success(`Pembuatan draf rubrik ${generateTarget.atribut} dimasukkan ke antrean.`, { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        } finally {
+            setGenerateTarget(null);
+        }
     };
 
-    const handleSaveDraft = (draft: string) => {
+    const handleSaveDraft = async (draft: string) => {
         if (!reviewTarget) return;
-        setRows((prev) =>
-            prev.map((item) =>
-                item.id === reviewTarget.id
-                    ? { ...item, rubrikText: draft, status: "Draf" }
-                    : item
-            )
-        );
-        setReviewTarget(null);
-        toast.success("Draf rubrik berhasil disimpan.", { timeout: 4000 });
+        if (!reviewTarget.rubricId) {
+            reportAdminApiError(new Error("Rubrik draft tidak ditemukan."));
+            return;
+        }
+        try {
+            await api.adminAIGeneration.updateRubric({
+                pathParams: { id: reviewTarget.rubricId },
+                body: { name: draft },
+            });
+            await loadRows();
+            setReviewTarget(null);
+            toast.success("Nama draf rubrik berhasil disimpan.", { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
-    const handleApprove = () => {
+    const handleApprove = async () => {
         if (!approveTarget) return;
-        const targetAtribut = approveTarget.atribut;
-        setRows((prev) =>
-            prev.map((item) =>
-                item.id === approveTarget.id
-                    ? { ...item, status: "Disetujui" }
-                    : item
-            )
-        );
-        setApproveTarget(null);
-        toast.success(`Rubrik ${targetAtribut} disetujui.`, { timeout: 4000 });
+        if (!approveTarget.rubricId) {
+            reportAdminApiError(new Error("Rubrik draft tidak ditemukan."));
+            return;
+        }
+        try {
+            await api.adminAIGeneration.approveRubric({
+                pathParams: { id: approveTarget.rubricId },
+            });
+            await loadRows();
+            setApproveTarget(null);
+            toast.success(`Rubrik ${approveTarget.atribut} disetujui.`, { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
     const columns: DataTableColumn<LevelMandiriRubrikItem>[] = [
@@ -200,7 +254,7 @@ export function LevelMandiriContent() {
 
             <EditRubrikModal
                 atribut={reviewTarget?.atribut ?? ""}
-                initialDraft={reviewTarget?.rubrikText ?? ""}
+                initialDraft={reviewTarget?.rubricName ?? ""}
                 isOpen={Boolean(reviewTarget)}
                 onOpenChange={(open) => {
                     if (!open) setReviewTarget(null);

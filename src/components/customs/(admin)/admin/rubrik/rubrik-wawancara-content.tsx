@@ -1,54 +1,27 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { loadAdminRubrics } from "@/lib/admin-rubrics";
+import { api } from "@/lib/api-endpoints";
+import { reportAdminApiError } from "@/lib/admin-api-errors";
 
 interface RubrikWawancaraRow {
     id: string;
+    rubricId: string;
     aspek: string;
+    criterionName: string;
+    description: string;
+    weight: number;
+    status: string;
     benchmark: string;
     milestoneDasar: string;
     milestoneLanjutan: string;
     capstone: string;
 }
-
-const INITIAL_DATA: RubrikWawancaraRow[] = [
-    {
-        id: "1",
-        aspek: "Pemahaman konsep",
-        benchmark: "Menyebut konsep tanpa contoh",
-        milestoneDasar: "Menjelaskan konsep dengan contoh sederhana",
-        milestoneLanjutan: "Menjelaskan dengan contoh yang relevan",
-        capstone: "Mengaitkan konsep lintas situasi",
-    },
-    {
-        id: "2",
-        aspek: "Ketepatan penerapan",
-        benchmark: "Langkah tidak sesuai kasus",
-        milestoneDasar: "Langkah sesuai sebagian",
-        milestoneLanjutan: "Langkah sesuai dan berurutan",
-        capstone: "Langkah disesuaikan dengan konteks",
-    },
-    {
-        id: "3",
-        aspek: "Kejelasan alasan",
-        benchmark: "Tidak memberi alasan",
-        milestoneDasar: "Memberi alasan umum",
-        milestoneLanjutan: "Alasan mengacu fakta kasus",
-        capstone: "Alasan dan perbandingan alternatif",
-    },
-    {
-        id: "4",
-        aspek: "Refleksi dan tindak lanjut",
-        benchmark: "Tidak menyebut tindak lanjut",
-        milestoneDasar: "Tindak lanjut umum",
-        milestoneLanjutan: "Tindak lanjut terukur",
-        capstone: "Tindak lanjut dan pelajaran untuk kasus lain",
-    },
-];
 
 type EditableField =
     | "benchmark"
@@ -57,9 +30,45 @@ type EditableField =
     | "capstone";
 
 export function RubrikWawancaraContent() {
-    const [savedRows, setSavedRows] = useState<RubrikWawancaraRow[]>(INITIAL_DATA);
-    const [draftRows, setDraftRows] = useState<RubrikWawancaraRow[]>(INITIAL_DATA);
+    const [savedRows, setSavedRows] = useState<RubrikWawancaraRow[]>([]);
+    const [draftRows, setDraftRows] = useState<RubrikWawancaraRow[]>([]);
     const [isEditing, setIsEditing] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        void loadAdminRubrics()
+            .then((rubrics) => {
+                if (!active) return;
+                const rows = rubrics
+                    .filter((rubric) => rubric.rubric_type !== "SELF_ASSESSMENT")
+                    .flatMap((rubric) =>
+                        rubric.criteria.map((criterion) => {
+                            const descriptor = (score: number) =>
+                                criterion.descriptors.find((item) => item.score === score)
+                                    ?.descriptor ?? "";
+                            return {
+                                id: `${rubric.id}:${criterion.id}`,
+                                rubricId: rubric.id,
+                                aspek: `${rubric.name} · ${criterion.name}`,
+                                criterionName: criterion.name,
+                                description: criterion.description ?? "",
+                                weight: Number(criterion.weight),
+                                status: rubric.status,
+                                benchmark: descriptor(1),
+                                milestoneDasar: descriptor(2),
+                                milestoneLanjutan: descriptor(3),
+                                capstone: descriptor(4),
+                            };
+                        }),
+                    );
+                setSavedRows(rows);
+                setDraftRows(rows);
+            })
+            .catch(reportAdminApiError);
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const handleCellChange = (id: string, field: EditableField, value: string) => {
         setDraftRows((prev) =>
@@ -67,10 +76,37 @@ export function RubrikWawancaraContent() {
         );
     };
 
-    const handleSave = () => {
-        setSavedRows(draftRows);
-        setIsEditing(false);
-        toast.success("Rubrik wawancara berhasil disimpan.", { timeout: 4000 });
+    const handleSave = async () => {
+        try {
+            const rubricIds = [...new Set(draftRows.map((row) => row.rubricId))];
+            for (const rubricId of rubricIds) {
+                const rubricRows = draftRows.filter((row) => row.rubricId === rubricId);
+                if (rubricRows.some((row) => row.status !== "DRAFT")) {
+                    throw new Error("Hanya rubrik draft yang dapat diedit.");
+                }
+                await api.adminAIGeneration.updateRubric({
+                    pathParams: { id: rubricId },
+                    body: {
+                        criteria: rubricRows.map((row) => ({
+                            name: row.criterionName,
+                            description: row.description,
+                            weight: row.weight,
+                            descriptors: [
+                                { score: 1, label: "Benchmark", descriptor: row.benchmark },
+                                { score: 2, label: "Milestone dasar", descriptor: row.milestoneDasar },
+                                { score: 3, label: "Milestone lanjutan", descriptor: row.milestoneLanjutan },
+                                { score: 4, label: "Capstone", descriptor: row.capstone },
+                            ],
+                        })),
+                    },
+                });
+            }
+            setSavedRows(draftRows);
+            setIsEditing(false);
+            toast.success("Rubrik wawancara berhasil disimpan.", { timeout: 4000 });
+        } catch (error) {
+            reportAdminApiError(error);
+        }
     };
 
     const handleCancel = () => {
@@ -161,6 +197,10 @@ export function RubrikWawancaraContent() {
                     <Button
                         variant="coral"
                         size="md"
+                        disabled={
+                            savedRows.length === 0 ||
+                            savedRows.some((row) => row.status !== "DRAFT")
+                        }
                         onPress={() => setIsEditing(true)}
                     >
                         Edit
