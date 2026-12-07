@@ -110,9 +110,8 @@ export default function OnboardingWizard() {
                         (index) => (
                             <div
                                 key={index}
-                                className={`h-1.5 rounded-full transition-colors ${
-                                    index <= step ? "bg-black" : "bg-neutral-300"
-                                }`}
+                                className={`h-1.5 rounded-full transition-colors ${index <= step ? "bg-black" : "bg-neutral-300"
+                                    }`}
                             />
                         )
                     )}
@@ -121,9 +120,8 @@ export default function OnboardingWizard() {
 
             {/* Shadow-safe wrapper so 5px offset shadow doesn't clip */}
             <div
-                className={`flex min-h-0 w-full flex-col pb-1.5 pr-1.5 transition-all ${
-                    isFinalStep ? "max-w-[646px]" : "max-w-[506px]"
-                }`}
+                className={`flex min-h-0 w-full flex-col pb-1.5 pr-1.5 transition-all ${isFinalStep ? "max-w-[646px]" : "max-w-[506px]"
+                    }`}
             >
                 <Card className="flex min-h-0 w-full flex-col rounded-xl border-[1.5px] border-black bg-[#faf9f6] shadow-[5px_5px_0px_0px_#000000]">
                     {/* ================= STEP 1: PROFIL ANDA ================= */}
@@ -265,18 +263,16 @@ export default function OnboardingWizard() {
                                                             [currentQuestion.id]: opt.id,
                                                         })
                                                     }
-                                                    className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-black px-3.5 py-2.5 text-left text-xs transition-all ${
-                                                        isSelected
-                                                            ? "bg-[#ff4405]/15 font-medium text-black shadow-[2px_2px_0px_0px_#000000]"
-                                                            : "bg-white text-neutral-800 hover:bg-neutral-50"
-                                                    }`}
+                                                    className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-black px-3.5 py-2.5 text-left text-xs transition-all ${isSelected
+                                                        ? "bg-[#ff4405]/15 font-medium text-black shadow-[2px_2px_0px_0px_#000000]"
+                                                        : "bg-white text-neutral-800 hover:bg-neutral-50"
+                                                        }`}
                                                 >
                                                     <span
-                                                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black ${
-                                                            isSelected
-                                                                ? "bg-[#ff4405]"
-                                                                : "bg-white"
-                                                        }`}
+                                                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black ${isSelected
+                                                            ? "bg-[#ff4405]"
+                                                            : "bg-white"
+                                                            }`}
                                                     >
                                                         {isSelected && (
                                                             <span className="h-1.5 w-1.5 rounded-full bg-black" />
@@ -335,9 +331,6 @@ export default function OnboardingWizard() {
                                                     Aspek
                                                 </th>
                                                 <th className="px-3.5 py-2.5 font-semibold">
-                                                    Penilaian Diri
-                                                </th>
-                                                <th className="px-3.5 py-2.5 font-semibold">
                                                     Saran
                                                 </th>
                                             </tr>
@@ -347,9 +340,6 @@ export default function OnboardingWizard() {
                                                 <tr key={row.key} className="text-black">
                                                     <td className="px-3.5 py-3 font-medium">
                                                         {row.label}
-                                                    </td>
-                                                    <td className="px-3.5 py-3 font-mono">
-                                                        {row.score}/5
                                                     </td>
                                                     <td className="px-3.5 py-3">
                                                         {row.isGap ? (
@@ -385,11 +375,10 @@ export default function OnboardingWizard() {
                                                     key={key}
                                                     type="button"
                                                     onClick={() => setSelectedFocus(key)}
-                                                    className={`cursor-pointer rounded-md border-[1.5px] border-black px-3.5 py-1.5 font-mono text-xs font-semibold transition-all ${
-                                                        active
-                                                            ? "bg-black text-white shadow-[2px_2px_0px_0px_#ff4405]"
-                                                            : "bg-white text-black hover:bg-neutral-100"
-                                                    }`}
+                                                    className={`cursor-pointer rounded-md border-[1.5px] border-black px-3.5 py-1.5 font-mono text-xs font-semibold transition-all ${active
+                                                        ? "bg-black text-white shadow-[2px_2px_0px_0px_#ff4405]"
+                                                        : "bg-white text-black hover:bg-neutral-100"
+                                                        }`}
                                                 >
                                                     {COMPETENCY_LABELS[key]}
                                                 </button>
