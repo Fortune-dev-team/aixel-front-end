@@ -208,11 +208,7 @@ export function Level2Content() {
                             className="bg-white"
                         />
 
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] text-[#6B6B6B]">
-                                Tidak ada batas minimal karakter.
-                            </span>
-
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                             <Button
                                 variant="coral"
                                 size="sm"

@@ -17,9 +17,9 @@ export function CustomToast({ toast, ...props }: CustomToastProps) {
         <Toast
             toast={toast}
             {...props}
-            className="flex ml-auto w-full max-w-sm items-center justify-between gap-4 rounded-lg border-[1.5px] border-[#0A0A0A] bg-[#0A0A0A] px-3.5 py-2.5 text-[#FDFCFA] shadow-[3px_3px_0px_#FF5722] outline-none"
+            className="ml-auto flex w-fit max-w-md items-center justify-between gap-4 rounded-lg border-[1.5px] border-[#0A0A0A] bg-[#0A0A0A] px-4 py-3 text-[#FDFCFA] shadow-[3px_3px_0px_#FF5722] outline-none"
         >
-            <Toast.Content className="flex flex-none flex-row items-center gap-2.5">
+            <Toast.Content className="flex min-w-0 flex-1 flex-row items-center gap-2.5">
                 {isDanger ? (
                     <AlertTriangle className="size-4 shrink-0 text-[#EF4444]" />
                 ) : (
@@ -32,7 +32,7 @@ export function CustomToast({ toast, ...props }: CustomToastProps) {
 
             <Toast.CloseButton
                 aria-label="Tutup notifikasi"
-                className="cursor-pointer rounded bg-[#0A0A0A] border-[#FF5722] p-0.5 text-[#FF5722]/80 transition-colors hover:text-[#FF5722]"
+                className="shrink-0 cursor-pointer rounded border-[#FF5722] bg-[#0A0A0A] p-0.5 text-[#FF5722]/80 transition-colors hover:text-[#FF5722]"
             >
                 <X className="size-3.5" />
             </Toast.CloseButton>

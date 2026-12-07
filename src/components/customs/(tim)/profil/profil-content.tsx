@@ -69,7 +69,7 @@ export function ProfilContent() {
                     aria-label="Bagian profil"
                 >
                     <div className="overflow-hidden rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] shadow-[3px_3px_0_0_#0A0A0A]">
-                        <Tabs.ListContainer className="border-b-2 border-[#0A0A0A] bg-[#FDFCFA] p-1.5">
+                        <Tabs.ListContainer className="border-b-2 rounded-xl border-[#0A0A0A] bg-[#FDFCFA] p-1.5">
                             <Tabs.List className="flex w-full items-center gap-1 rounded-lg bg-[#EFEFEB] p-1">
                                 {PROFILE_TABS.map((tab) => {
                                     const isSelected = selectedTab === tab.id;
@@ -99,7 +99,7 @@ export function ProfilContent() {
                                 onUploadClick={handleOpenUploadModal}
                             />
 
-                            <div className="mt-6 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#0A0A0A]/40 bg-[#FDFCFA] px-3.5 py-2.5">
+                            {/* <div className="mt-6 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#0A0A0A]/40 bg-[#FDFCFA] px-3.5 py-2.5">
                                 <span className="font-mono text-[11px] font-semibold text-[#525252]">
                                     Simulasi status Komunikasi:
                                 </span>
@@ -127,7 +127,7 @@ export function ProfilContent() {
                                         {option.label}
                                     </button>
                                 ))}
-                            </div>
+                            </div> */}
 
                             <UploadRenewalModal
                                 item={selectedItem}

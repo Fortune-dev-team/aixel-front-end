@@ -70,17 +70,6 @@ export function PermintaanContent({
                 onSubmit={handleReject}
                 isSubmitting={isProcessing}
             />
-
-            <UsulkanJadwalModal
-                item={proposeTarget}
-                slots={slots}
-                isOpen={Boolean(proposeTarget)}
-                onOpenChange={(open) => {
-                    if (!open) setProposeTarget(null)
-                }}
-                onSubmit={handleProposeSchedule}
-                isSubmitting={isProcessing}
-            />
         </div>
     )
 }

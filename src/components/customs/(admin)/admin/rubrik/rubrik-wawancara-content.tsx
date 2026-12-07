@@ -147,7 +147,7 @@ export function RubrikWawancaraContent() {
                 rows={isEditing ? draftRows : savedRows}
             />
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-row items-center justify-end gap-2.5">
                 {isEditing ? (
                     <>
                         <Button variant="coral" size="md" onPress={handleSave}>

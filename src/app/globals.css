@@ -140,7 +140,7 @@
 .certificate-frame {
   container-type: inline-size;
   width: 100%;
-  max-width: 1122px;
+  max-width: 600px;
   margin-inline: auto;
 }
 

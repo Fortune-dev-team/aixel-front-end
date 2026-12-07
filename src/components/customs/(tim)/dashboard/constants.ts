@@ -71,7 +71,7 @@ export const DASHBOARD_STATES: Record<DashboardDemoState, DashboardSnapshot> = {
         ],
         ownedAttributes: [
             {
-                id: "attr-komunikasi",
+                id: "attr-komundfvdvdfikasi",
                 atribut: "Komunikasi",
                 keterangan: "Lulus wawancara",
                 tanggalLulus: "06 Nov 2026",
@@ -79,6 +79,7 @@ export const DASHBOARD_STATES: Record<DashboardDemoState, DashboardSnapshot> = {
                 berlakuHingga: "06 Nov 2027",
                 status: "Aktif",
             },
+            
         ],
     },
 }

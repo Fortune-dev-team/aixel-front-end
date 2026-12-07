@@ -1,51 +1,86 @@
-"use client"
+"use client";
 
-import { Button } from "@heroui/react"
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { MOCK_KANDIDAT_RINGKASAN } from "../constants";
+import type { KandidatRingkasanDetail, PermintaanItem } from "../interfaces";
+import { RingkasanKandidatModal } from "../modals/ringkasan-kandidat-modal";
 
 interface PermintaanActionButtonsProps {
-    onApprove: () => void
-    onOpenReject: () => void
-    onOpenPropose: () => void
-    isDisabled?: boolean
+    data: PermintaanItem;
+    ringkasanDetail?: KandidatRingkasanDetail | null;
+    showApprovalActions?: boolean;
+    onApprove: () => void;
+    onOpenReject: () => void;
+    onOpenPropose: () => void;
+    isDisabled?: boolean;
 }
 
 export function PermintaanActionButtons({
+    data,
+    ringkasanDetail,
+    showApprovalActions = true,
     onApprove,
     onOpenReject,
     onOpenPropose,
     isDisabled = false,
 }: PermintaanActionButtonsProps) {
+    const [isRingkasanOpen, setIsRingkasanOpen] = useState(false);
+
+    const kandidatDetail =
+        data.ringkasan ??
+        ringkasanDetail ??
+        MOCK_KANDIDAT_RINGKASAN.find(
+            (item) =>
+                (data.kandidatId && item.id === data.kandidatId) ||
+                item.nama.trim().toLowerCase() === data.namaMentee.trim().toLowerCase()
+        ) ??
+        MOCK_KANDIDAT_RINGKASAN[0] ?? // hapus baris fallback ini kalau sudah pakai API beneran
+        null;
+
     return (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-                type="button"
-                size="sm"
-                isDisabled={isDisabled}
-                onPress={onApprove}
-                className="h-7 cursor-pointer rounded-md border-[1.5px] border-[#0A0A0A] bg-[#16A34A] px-3 font-mono text-[11px] font-medium text-[#FDFCFA] shadow-[2px_2px_0px_#0A0A0A] transition-transform hover:-translate-x-px hover:-translate-y-px active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                Setujui
-            </Button>
+        <>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                {showApprovalActions && (
+                    <>
+                        <Button
+                            type="button"
+                            variant="green"
+                            size="sm"
+                            disabled={isDisabled}
+                            onPress={onApprove}
+                            className="text-white"
+                        >
+                            Terima
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="red"
+                            size="sm"
+                            disabled={isDisabled}
+                            onPress={onOpenReject}
+                        >
+                            Tolak
+                        </Button>
+                    </>
+                )}
 
-            <Button
-                type="button"
-                size="sm"
-                isDisabled={isDisabled}
-                onPress={onOpenReject}
-                className="h-7 cursor-pointer rounded-md border-[1.5px] border-[#0A0A0A] bg-[#DC2626] px-3 font-mono text-[11px] font-medium text-[#FDFCFA] shadow-[2px_2px_0px_#0A0A0A] transition-transform hover:-translate-x-px hover:-translate-y-px active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                Tolak
-            </Button>
+                <Button
+                    type="button"
+                    variant="white"
+                    size="sm"
+                    onPress={() => setIsRingkasanOpen(true)}
+                >
+                    Lihat Ringkasan
+                </Button>
+            </div>
 
-            <Button
-                type="button"
-                size="sm"
-                isDisabled={isDisabled}
-                onPress={onOpenPropose}
-                className="h-7 cursor-pointer rounded-md border-[1.5px] border-[#0A0A0A] bg-[#FDFCFA] px-3 font-mono text-[11px] font-medium text-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] transition-transform hover:-translate-x-px hover:-translate-y-px hover:bg-[#EFEFEB] active:translate-x-px active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                Usulkan jadwal lain
-            </Button>
-        </div>
-    )
+            <RingkasanKandidatModal
+                isOpen={isRingkasanOpen}
+                onClose={() => setIsRingkasanOpen(false)}
+                namaKandidat={data.namaMentee}
+                detail={kandidatDetail}
+            />
+        </>
+    );
 }

@@ -134,7 +134,7 @@ export function AturanContent() {
                         isRequired
                     />
 
-                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                    <div className="flex flex-row justify-end items-center gap-2.5 pt-2">
                         {isEditing ? (
                             <>
                                 <Button
