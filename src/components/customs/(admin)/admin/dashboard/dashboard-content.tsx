@@ -125,8 +125,17 @@ const PROGRES_ANGGOTA_DATA: ProgresAnggotaRow[] = [
 ];
 
 export function DashboardContent() {
+    const [sebaranPage, setSebaranPage] = useState(1);
     const [page, setPage] = useState(1);
-    const ITEMS_PER_PAGE = 3;
+    const ITEMS_PER_PAGE = 5;
+
+    const sebaranTotalPages = Math.max(1, Math.ceil(SEBARAN_ATRIBUT_DATA.length / ITEMS_PER_PAGE));
+    const currentSebaranPage = Math.min(sebaranPage, sebaranTotalPages);
+    const paginatedSebaranData = SEBARAN_ATRIBUT_DATA.slice(
+        (currentSebaranPage - 1) * ITEMS_PER_PAGE,
+        currentSebaranPage * ITEMS_PER_PAGE
+    );
+
     const totalPages = Math.ceil(PROGRES_ANGGOTA_DATA.length / ITEMS_PER_PAGE);
     const startIndex = (page - 1) * ITEMS_PER_PAGE;
     const paginatedData = PROGRES_ANGGOTA_DATA.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -141,7 +150,7 @@ export function DashboardContent() {
         <div className="flex flex-col gap-8 max-w-full mx-auto">
             {/* Page Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-extrabold text-black tracking-tight">
                     Dashboard
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
@@ -181,7 +190,12 @@ export function DashboardContent() {
                 <DataTable<SebaranAtributRow>
                     ariaLabel="Tabel Sebaran Atribut"
                     columns={SEBARAN_ATRIBUT_COLUMNS}
-                    rows={SEBARAN_ATRIBUT_DATA}
+                    rows={paginatedSebaranData}
+                />
+                <TablePagination
+                    page={currentSebaranPage}
+                    totalPages={sebaranTotalPages}
+                    onPageChange={setSebaranPage}
                 />
             </div>
 
