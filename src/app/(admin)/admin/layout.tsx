@@ -19,6 +19,13 @@ export default function AdminLayout({
 
     return (
         <AuthGuard allowedRoles={ADMIN_ROLES}>
+            <SidebarProvider className="min-h-screen w-full bg-[#F5F5F2] text-[#0A0A0A]">
+                <AdminSidebar
+                    onLogout={() => {
+                        authApi.logout()
+                        router.replace("/login")
+                    }}
+                />
         <SidebarProvider className="min-h-screen w-full bg-[#F5F5F2] text-[#0A0A0A]">
             <Toast.Provider placement="bottom end" maxVisibleToasts={3}>
                 {({ toast: item }) => <CustomToast toast={item} />}
