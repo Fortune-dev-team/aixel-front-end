@@ -64,7 +64,6 @@ export const Button = ({
             type={type}
             isDisabled={disabled}
             onPress={onPress}
-            isDisabled={disabled}
             className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${iconOnlyStyles} ${className}`}
         >
             {leftIcon && <span className="shrink-0">{leftIcon}</span>}
