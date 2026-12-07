@@ -6,6 +6,7 @@ export interface MentorStatusState {
     status: "empty" | "pending" | "active";
     attributeTitle: string;
     validUntil: string;
+    rejectionReason?: string;
 }
 
 interface TeamStateContextValue {
@@ -32,21 +33,29 @@ export function TeamStateProvider({
         React.useState<MentorStatusState>(INITIAL_MENTOR_STATE);
 
     const acceptMentorInvitation = React.useCallback(() => {
-        setMentorState((prev) => ({
-            ...prev,
-            status: "active",
-        }));
+        setMentorState((prev) => {
+            if (prev.status !== "pending") return prev;
+
+            return {
+                ...prev,
+                status: "active",
+                rejectionReason: undefined,
+            };
+        });
     }, []);
 
     const rejectMentorInvitation = React.useCallback((reason: string) => {
-        if (!reason.trim()) {
+        const trimmedReason = reason.trim();
+        if (!trimmedReason) {
             throw new Error("Alasan penolakan wajib diisi.");
         }
 
-        setMentorState((prev) => ({
-            ...prev,
+        setMentorState({
             status: "empty",
-        }));
+            attributeTitle: "",
+            validUntil: "",
+            rejectionReason: trimmedReason,
+        });
     }, []);
 
     const value = React.useMemo(
