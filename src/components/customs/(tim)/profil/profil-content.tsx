@@ -138,7 +138,7 @@ export function ProfilContent() {
 
                         <Tabs.Panel id="mentor" className="p-3 outline-none sm:p-5">
                             <div>
-                                {mentorState.status === "active" && (
+                                {/* {mentorState.status === "active" && ( */}
                                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                         <div>
                                             <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
@@ -155,9 +155,9 @@ export function ProfilContent() {
                                             Aktif
                                         </Chip>
                                     </div>
-                                )}
+                                {/* )} */}
 
-                                {mentorState.status === "pending" && (
+                                {/* {mentorState.status === "pending" && (
                                     <div>
                                         <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
                                             Undangan mentor menunggu respons
@@ -180,7 +180,7 @@ export function ProfilContent() {
                                             Saat ini Anda belum menjadi mentor.
                                         </p>
                                     </div>
-                                )}
+                                )} */}
                             </div>
                         </Tabs.Panel>
                     </div>
