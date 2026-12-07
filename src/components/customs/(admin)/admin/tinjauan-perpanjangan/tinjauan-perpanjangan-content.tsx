@@ -97,9 +97,12 @@ export function TinjauanPerpanjanganContent() {
             label: "Bukti",
             align: "left",
             render: (row) => (
-                <span className="font-mono text-xs text-black underline cursor-pointer hover:text-[#ff4a1c]">
-                    {row.bukti}
-                </span>
+                // todo: replace with actual link when implementing
+                <a href={`tinjauan-perpanjangan/${row.id}`}>
+                    <span className="flex items-center gap-2 max-w-44 truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
+                        {row.bukti}
+                    </span>
+                </a>
             ),
         },
         {

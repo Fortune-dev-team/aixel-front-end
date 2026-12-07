@@ -9,6 +9,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ConfirmModal } from "../widgets/confirm-modal";
 import { TambahModulModal } from "./modals/tambah-modul-modal";
 import { TambahVideoArtikelModal } from "./modals/tambah-video-artikel-modal";
+import { Link } from "lucide-react";
 
 type Jenis = "Modul" | "Video" | "Artikel";
 
@@ -121,14 +122,17 @@ export function SumberMateriContent() {
             key: "sumber",
             label: "Asal atau berkas",
             align: "left",
-            render: (row) =>
-                row.jenis === "Modul" ? (
-                    <span className="inline-block max-w-[11rem] truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
-                        {row.sumber}
-                    </span>
-                ) : (
-                    <span className="text-xs">{row.sumber}</span>
-                ),
+            render: (row) => (
+				// when implementing, replace with actual link
+				<a href={`materi/${row.id}`}> 
+					<span className="flex items-center gap-2 max-w-44 truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
+						{row.jenis !== "Modul" ? (
+							<Link className="h-2 w-2" />
+						) : null}
+						{row.sumber}
+              		</span>
+				</a>
+            )
         },
         {
             key: "aktif",
