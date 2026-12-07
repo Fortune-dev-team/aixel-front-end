@@ -18,10 +18,7 @@ export const TEAM_NAV_GROUPS: TeamNavGroup[] = [
         title: "Mentor",
         items: [
             { label: "Permintaan", href: "/team/permintaan" },
-            { label: "Jadwal Wawancara", href: "/team/jadwal-wawancara" },
             { label: "Input Hasil", href: "/team/input-hasil" },
-            { label: "Ringkasan Kandidat", href: "/team/ringkasan-kandidat" },
-            { label: "Rubrik Wawancara", href: "/team/rubrik-wawancara" },
             { label: "Riwayat Penilaian", href: "/team/riwayat-penilaian" },
         ],
     },
