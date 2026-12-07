@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import { ADMIN_NAV_ITEMS } from "./constants"
 import type { AdminSidebarProps } from "./interfaces"
 import { LogoutModal } from "@/components/customs/(tim)/keluar/logout-modal"
+import Image from "next/image"
 
 export function AdminSidebar({ onLogout }: AdminSidebarProps) {
     const pathname = usePathname()
