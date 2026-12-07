@@ -2,6 +2,7 @@ import type {
     CaseRubricRow,
     CourseGoalOption,
     CourseMentor,
+    CourseScheduleSlot,
     GoalLevelProgress,
     QuizQuestion,
 } from "./interfaces";
@@ -179,6 +180,12 @@ export const LEVEL2_PASSED_RUBRIC: CaseRubricRow[] = [
         tingkat: "Capstone",
         deskripsi: "Tindak lanjut & pelajaran untuk kasus lain",
     },
+];
+
+export const LEVEL3_SCHEDULE_SLOTS: CourseScheduleSlot[] = [
+    { id: "slot-01", label: "Senin, 7 Des 2026, 09.30" },
+    { id: "slot-02", label: "Selasa, 8 Des 2026, 13.00" },
+    { id: "slot-03", label: "Rabu, 9 Des 2026, 10.00" },
 ];
 
 export const LEVEL3_MENTORS: CourseMentor[] = [

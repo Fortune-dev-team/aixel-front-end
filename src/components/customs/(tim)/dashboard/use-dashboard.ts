@@ -19,7 +19,7 @@ export function useDashboard() {
         { label: "Notifikasi", value: currentData.stats.notifikasi },
     ]
 
-    const goToGoalSelection = () => router.push("/team/goal")
+    const goToGoalSelection = () => router.push("/team/course")
     const goToCourse = () => router.push("/team/course")
 
     return {
