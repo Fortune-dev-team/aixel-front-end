@@ -19,6 +19,8 @@ export interface ButtonProps {
     leftIcon?: ReactNode;
     rightIcon?: ReactNode;
     isIconOnly?: boolean;
+    disabled?: boolean;
+    type?: "button" | "submit" | "reset";
     children?: ReactNode;
     onPress?: () => void;
     className?: string;
@@ -46,17 +48,21 @@ export const Button = ({
     leftIcon,
     rightIcon,
     isIconOnly = false,
+    disabled = false,
+    type,
     children,
     onPress,
     className = "",
 }: ButtonProps) => {
     const baseStyles =
-        "inline-flex items-center justify-center font-mono font-bold border-2 rounded-lg transition-all shadow-[2.5px_2.5px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]";
+        "inline-flex items-center justify-center font-mono font-bold border-2 rounded-lg transition-all shadow-[2.5px_2.5px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:translate-x-0 disabled:active:translate-y-0";
 
     const iconOnlyStyles = isIconOnly ? "!px-0 aspect-square w-10 justify-center" : "";
 
     return (
         <HeroUIButton
+            type={type}
+            isDisabled={disabled}
             onPress={onPress}
             className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${iconOnlyStyles} ${className}`}
         >

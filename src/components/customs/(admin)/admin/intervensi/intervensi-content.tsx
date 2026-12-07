@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/formfield";
@@ -30,6 +31,7 @@ export function IntervensiContent() {
         if (!reassignTarget) return;
         setRows((prev) => prev.filter((item) => item.id !== reassignTarget.id));
         setReassignTarget(null);
+        toast.success("Permintaan berhasil dialihkan ke mentor lain.", { timeout: 4000 });
     };
 
     const columns: DataTableColumn<UnresponsiveMentorItem>[] = [
@@ -58,10 +60,10 @@ export function IntervensiContent() {
     ];
 
     return (
-        <div className="flex flex-col gap-8 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-8 max-w-full mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
                     Intervensi
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">

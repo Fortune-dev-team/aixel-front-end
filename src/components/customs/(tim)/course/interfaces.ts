@@ -42,11 +42,15 @@ export interface CourseMentor {
     quotaLabel: string;
 }
 
+export interface CourseScheduleSlot {
+    id: string;
+    label: string;
+}
+
 export type InterviewStatus =
     | "selecting"
     | "waiting"
     | "rejected"
-    | "reschedule_proposed"
     | "scheduled"
     | "passed";
 
@@ -54,7 +58,6 @@ export interface InterviewBooking {
     mentorId: string;
     mentorName: string;
     requestedSchedule: string;
-    proposedSchedule?: string;
     rejectReason?: string;
     status: InterviewStatus;
 }

@@ -1,5 +1,5 @@
-import { RubrikContent } from "@/components/customs/(admin)/admin/rubrik/rubrik-content";
+import { redirect } from "next/navigation";
 
 export default function RubrikPage() {
-    return <RubrikContent />;
+    redirect("/admin/rubrik/level-mandiri");
 }

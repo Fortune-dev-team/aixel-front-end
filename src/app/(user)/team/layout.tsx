@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
@@ -13,9 +13,9 @@ import { authApi } from "@/lib/api-client"
 export default function TeamLayout({
     children,
 }: {
-    children: React.ReactNode
+    children: React.ReactNode;
 }) {
-    const router = useRouter()
+    const router = useRouter();
 
     return (
         <AuthGuard allowedRoles={TEAM_ROLES}>

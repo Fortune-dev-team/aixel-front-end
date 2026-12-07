@@ -9,6 +9,7 @@ export interface MentorInviteBannerProps {
     declineLabel?: string;
     onAccept?: () => void;
     onDecline?: () => void;
+    isDisabled?: boolean;
     className?: string;
 }
 
@@ -19,6 +20,7 @@ export const MentorInviteBanner = ({
     declineLabel = "Tidak bersedia",
     onAccept,
     onDecline,
+    isDisabled = false,
     className = "",
 }: MentorInviteBannerProps) => (
     <div
@@ -29,10 +31,10 @@ export const MentorInviteBanner = ({
             <p className="text-sm text-zinc-500">{description}</p>
         </div>
         <div className="flex shrink-0 gap-3">
-            <Button variant="green" onPress={onAccept}>
+            <Button variant="green" onPress={onAccept} disabled={isDisabled}>
                 {acceptLabel}
             </Button>
-            <Button variant="white" onPress={onDecline}>
+            <Button variant="white" onPress={onDecline} disabled={isDisabled}>
                 {declineLabel}
             </Button>
         </div>

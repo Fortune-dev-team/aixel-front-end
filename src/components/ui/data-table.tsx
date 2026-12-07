@@ -1,7 +1,7 @@
 "use client";
 
 import { Table } from "@heroui/react";
-import type { Key, ReactNode } from "react";
+import { useState, type Key, type ReactNode } from "react";
 
 export interface DataTableColumn<T> {
     key: Extract<keyof T, string> | (string & {});
@@ -17,6 +17,7 @@ export interface DataTableProps<T extends { id: Key }> {
     ariaLabel: string;
     emptyText?: string;
     className?: string;
+    pageSize?: number;
 }
 
 const alignClass = { left: "text-left", center: "text-center", right: "text-right" } as const;
@@ -27,7 +28,28 @@ export function DataTable<T extends { id: Key }>({
     ariaLabel,
     emptyText = "Tidak ada data",
     className,
+    pageSize,
 }: DataTableProps<T>) {
+    const [page, setPage] = useState(1);
+    const safePageSize =
+        typeof pageSize === "number" &&
+        Number.isInteger(pageSize) &&
+        pageSize > 0
+            ? pageSize
+            : undefined;
+
+    const totalPages = safePageSize
+        ? Math.max(1, Math.ceil(rows.length / safePageSize))
+        : 1;
+
+    const currentPage = Math.min(page, totalPages);
+
+    const paginatedRows = safePageSize
+        ? rows.slice(
+            (currentPage - 1) * safePageSize,
+            currentPage * safePageSize
+        )
+        : rows;
     return (
         <div
             className={[
@@ -58,7 +80,7 @@ export function DataTable<T extends { id: Key }>({
                             ))}
                         </Table.Header>
                         <Table.Body renderEmptyState={() => <p className="p-4 text-sm text-[#6B6B6B]">{emptyText}</p>}>
-                            {rows.map((row) => (
+                            {paginatedRows.map((row) => (
                                 <Table.Row
                                     key={row.id}
                                     // id={row.id}
@@ -75,6 +97,53 @@ export function DataTable<T extends { id: Key }>({
                     </Table.Content>
                 </Table.ScrollContainer>
             </Table>
+            {safePageSize && rows.length > safePageSize && (
+                <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                        type="button"
+                        disabled={currentPage === 1}
+                        onClick={() => setPage(currentPage - 1)}
+                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                            currentPage === 1
+                                ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
+                                : "bg-white text-black hover:bg-zinc-100 cursor-pointer"
+                        }`}
+                    >
+                        Sebelumnya
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                        (pageNum) => (
+                            <button
+                                key={pageNum}
+                                type="button"
+                                onClick={() => setPage(pageNum)}
+                                aria-current={currentPage === pageNum ? "page" : undefined}
+                                className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all cursor-pointer ${
+                                    currentPage === pageNum
+                                        ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                                        : "bg-white text-black hover:bg-zinc-100"
+                                }`}
+                            >
+                                {pageNum}
+                            </button>
+                        )
+                    )}
+
+                    <button
+                        type="button"
+                        disabled={currentPage === totalPages}
+                        onClick={() => setPage(currentPage + 1)}
+                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                            currentPage === totalPages
+                                ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
+                                : "bg-white text-black hover:bg-zinc-100 cursor-pointer"
+                        }`}
+                    >
+                        Berikutnya
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

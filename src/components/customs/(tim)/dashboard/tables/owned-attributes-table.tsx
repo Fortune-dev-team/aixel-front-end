@@ -78,6 +78,7 @@ export function OwnedAttributesTable({ rows }: OwnedAttributesTableProps) {
                     ariaLabel="Daftar atribut yang dimiliki"
                     columns={COLUMNS}
                     rows={rows}
+                    pageSize={5}
                     className="w-full"
                 />
             )}

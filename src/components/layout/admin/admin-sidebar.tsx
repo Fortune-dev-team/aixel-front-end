@@ -33,35 +33,22 @@ export function AdminSidebar({ onLogout }: AdminSidebarProps) {
             collapsible="offcanvas"
             className="border-r border-[#0A0A0A]/30 bg-[#FDFCFA]"
         >
-            <SidebarHeader className="bg-[#FDFCFA] px-4 pt-6 pb-2">
-                <div className="flex flex-col gap-4">
-                    <Link
-                        href="/admin/dashboard"
-                        className="flex items-center gap-2.5 px-1 select-none"
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="grid size-6 shrink-0 grid-cols-3 grid-rows-3 gap-0.5 rounded-[3px] border border-[#0A0A0A] bg-[#FDFCFA] p-0.5"
-                        >
-                            <span className="bg-[#0A0A0A]" />
-                            <span className="bg-transparent" />
-                            <span className="bg-[#0A0A0A]" />
-                            <span className="bg-transparent" />
-                            <span className="bg-[#0A0A0A]" />
-                            <span className="bg-transparent" />
-                            <span className="bg-[#0A0A0A]" />
-                            <span className="bg-transparent" />
-                            <span className="bg-[#0A0A0A]" />
-                        </span>
-                        <span className="font-heading text-lg font-extrabold tracking-tight text-[#0A0A0A]">
-                            Aixel
-                        </span>
-                    </Link>
-
-                    <div className="px-1 font-mono text-xs font-bold text-[#FF5722]">
-                        Admin
-                    </div>
-                </div>
+            <SidebarHeader className="bg-[#FDFCFA] px-4 pt-6 pb-3">
+                <Link
+                    href="/admin/dashboard"
+                    className="flex items-center gap-2"
+                >
+                    <Image
+                        src="/assets/icon/logo-dark.svg"
+                        alt="Aixel Logo"
+                        width={24}
+                        height={24}
+                    />
+                    <span className="font-mono text-lg font-bold text-[#111111]">
+                        Aixel
+                    </span>
+                </Link>
+                <Separator className="mt-3 bg-[#0A0A0A]/30" />
             </SidebarHeader>
 
             <SidebarContent className="bg-[#FDFCFA] px-3 py-2">

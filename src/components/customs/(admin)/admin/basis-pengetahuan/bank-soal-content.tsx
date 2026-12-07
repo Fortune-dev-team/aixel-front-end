@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
@@ -153,20 +154,24 @@ export function BankSoalContent() {
     const handleSaveEdit = (updated: SoalItem) => {
         setRows((list) => list.map((r) => (r.id === updated.id ? updated : r)));
         setEditTarget(null);
+        toast.success("Soal berhasil diperbarui.", { timeout: 4000 });
     };
 
     const handleConfirmDelete = () => {
         if (!deleteTarget) return;
         if (deleteTarget.aktif) {
             handleToggleAktif(deleteTarget.id, false);
+            toast.success("Soal dinonaktifkan.", { timeout: 4000 });
         } else {
             setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
+            toast.success("Soal berhasil dihapus.", { timeout: 4000 });
         }
         setDeleteTarget(null);
     };
 
     const handleApproveGenerated = (generated: SoalItem[]) => {
         setRows((list) => [...generated, ...list]);
+        toast.success(`${generated.length} soal berhasil ditambahkan ke Bank Soal.`, { timeout: 4000 });
     };
 
     const columns: DataTableColumn<SoalItem>[] = [

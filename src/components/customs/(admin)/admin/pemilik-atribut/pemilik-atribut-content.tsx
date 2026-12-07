@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { Card } from "@/components/ui/card";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
 import { ReasonModal } from "../widgets/reason-modal";
+import { SertifikatModal } from "./modals/sertifikat-modal";
 import { TetapkanPemilikModal } from "./modals/tetapkan-pemilik-modal";
 
 interface AttributeOwnerItem {
@@ -72,6 +74,8 @@ export function PemilikAtributContent() {
     const [filterStatus, setFilterStatus] = useState("");
     const [isAssignOpen, setIsAssignOpen] = useState(false);
     const [revokeTarget, setRevokeTarget] = useState<AttributeOwnerItem | null>(null);
+    const [sertifikatTarget, setSertifikatTarget] = useState<AttributeOwnerItem | null>(null);
+    const [invitedIds, setInvitedIds] = useState<Record<string, boolean>>({});
     const [page, setPage] = useState(1);
 
     const filteredRows = rows.filter((row) => {
@@ -84,7 +88,7 @@ export function PemilikAtributContent() {
         return matchAtribut && matchStatus;
     });
 
-    const ITEMS_PER_PAGE = 3;
+    const ITEMS_PER_PAGE = 5;
     const totalPages = Math.ceil(filteredRows.length / ITEMS_PER_PAGE);
     const startIndex = (page - 1) * ITEMS_PER_PAGE;
     const paginatedData = filteredRows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -108,10 +112,12 @@ export function PemilikAtributContent() {
                 statusMentor: "Belum diundang",
             },
         ]);
+        toast.success(`${anggota} ditetapkan sebagai pemilik atribut ${atribut}.`, { timeout: 4000 });
     };
 
     const handleRevoke = () => {
         if (!revokeTarget) return;
+        const targetAnggota = revokeTarget.anggota;
         setRows((prev) =>
             prev.map((item) =>
                 item.id === revokeTarget.id
@@ -120,6 +126,13 @@ export function PemilikAtributContent() {
             )
         );
         setRevokeTarget(null);
+        toast.success(`Status mentor ${targetAnggota} dicabut.`, { timeout: 4000 });
+    };
+
+    const handleInvite = (row: AttributeOwnerItem) => {
+        if (invitedIds[row.id]) return;
+        setInvitedIds((prev) => ({ ...prev, [row.id]: true }));
+        toast.success("Berhasil diundang", { timeout: 4000 });
     };
 
     const columns: DataTableColumn<AttributeOwnerItem>[] = [
@@ -132,8 +145,8 @@ export function PemilikAtributContent() {
             key: "sertifikat",
             label: "Sertifikat",
             align: "left",
-            render: () => (
-                <Button variant="white" size="sm">
+            render: (row) => (
+                <Button variant="white" size="sm" onPress={() => setSertifikatTarget(row)}>
                     Lihat
                 </Button>
             ),
@@ -162,7 +175,12 @@ export function PemilikAtributContent() {
                         Cabut status
                     </Button>
                 ) : (
-                    <Button variant="coral" size="sm">
+                    <Button
+                        variant="coral"
+                        size="sm"
+                        disabled={Boolean(invitedIds[row.id])}
+                        onPress={() => handleInvite(row)}
+                    >
                         Undang
                     </Button>
                 ),
@@ -170,10 +188,10 @@ export function PemilikAtributContent() {
     ];
 
     return (
-        <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-6 max-w-full mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
                     Pemilik Atribut
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600 max-w-3xl">
@@ -314,6 +332,15 @@ export function PemilikAtributContent() {
                 subtitle="Alasan Anda akan dibaca team"
                 confirmLabel="Kirim pencabutan"
                 onSubmit={handleRevoke}
+            />
+
+            <SertifikatModal
+                anggota={sertifikatTarget?.anggota}
+                atribut={sertifikatTarget?.atribut}
+                isOpen={Boolean(sertifikatTarget)}
+                onOpenChange={(open) => {
+                    if (!open) setSertifikatTarget(null);
+                }}
             />
         </div>
     );
