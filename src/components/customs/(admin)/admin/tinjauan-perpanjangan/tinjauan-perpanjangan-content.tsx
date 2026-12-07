@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export function TinjauanPerpanjanganContent() {
     const [rejectTarget, setRejectTarget] = useState<ExtensionReviewItem | null>(null);
     const [page, setPage] = useState(1);
 
-    const ITEMS_PER_PAGE = 3;
+    const ITEMS_PER_PAGE = 5;
     const totalPages = Math.ceil(rows.length / ITEMS_PER_PAGE);
     const startIndex = (page - 1) * ITEMS_PER_PAGE;
     const paginatedData = rows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -74,6 +75,7 @@ export function TinjauanPerpanjanganContent() {
                 item.id === id ? { ...item, status: "Diterima" } : item
             )
         );
+        toast.success("Perpanjangan atribut disetujui.", { timeout: 4000 });
     };
 
     const handleReject = () => {
@@ -84,6 +86,7 @@ export function TinjauanPerpanjanganContent() {
             )
         );
         setRejectTarget(null);
+        toast.success("Penolakan perpanjangan terkirim.", { timeout: 4000 });
     };
 
     const columns: DataTableColumn<ExtensionReviewItem>[] = [
@@ -94,9 +97,12 @@ export function TinjauanPerpanjanganContent() {
             label: "Bukti",
             align: "left",
             render: (row) => (
-                <span className="font-mono text-xs text-black underline cursor-pointer hover:text-[#ff4a1c]">
-                    {row.bukti}
-                </span>
+                // todo: replace with actual link when implementing
+                <a href={`tinjauan-perpanjangan/${row.id}`}>
+                    <span className="flex items-center gap-2 max-w-44 truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
+                        {row.bukti}
+                    </span>
+                </a>
             ),
         },
         {
@@ -139,10 +145,10 @@ export function TinjauanPerpanjanganContent() {
     ];
 
     return (
-        <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-6 max-w-full mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
                     Tinjauan Perpanjangan
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
