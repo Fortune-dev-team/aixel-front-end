@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { toast } from "@heroui/react";
 import { DataTable, DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { TablePagination } from "../widgets/table-pagination";
 import { CalendarIcon, ClockIcon, SearchIcon } from "lucide-react";
 
 interface AuditLogItem {
@@ -82,6 +83,13 @@ const DATA: AuditLogItem[] = [
 
 export function AuditDanLaporanContent() {
     const [page, setPage] = useState(1);
+    const ITEMS_PER_PAGE = 5;
+    const totalPages = Math.max(1, Math.ceil(DATA.length / ITEMS_PER_PAGE));
+    const currentPage = Math.min(page, totalPages);
+    const paginatedData = DATA.slice(
+        (currentPage - 1) * ITEMS_PER_PAGE,
+        currentPage * ITEMS_PER_PAGE
+    );
 
     const handleExportCsv = () => {
         const escapeCell = (value: string) =>
@@ -213,61 +221,22 @@ export function AuditDanLaporanContent() {
 
             {/* Results Counter */}
             <p className="font-sans text-xs text-zinc-700">
-                Menampilkan 8 dari 128 catatan, 10 Jan 2026 sampai 20 Mar 2026, semua pelaku.
+                Menampilkan {paginatedData.length} dari {DATA.length} catatan, 10 Jan 2026 sampai 20 Mar 2026, semua pelaku.
             </p>
 
             {/* Table */}
             <DataTable<AuditLogItem>
                 ariaLabel="Tabel Audit dan Laporan"
                 columns={COLUMNS}
-                rows={DATA}
+                rows={paginatedData}
             />
 
             {/* Pagination Controls */}
-            <div className="flex justify-end items-center gap-2 pt-2">
-                <button
-                    disabled
-                    className="rounded-lg border-2 border-black bg-[#d4d4d8] px-3 py-1.5 font-mono text-xs font-bold text-zinc-600 cursor-not-allowed opacity-80"
-                >
-                    Sebelumnya
-                </button>
-                <button
-                    onClick={() => setPage(1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 1
-                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    1
-                </button>
-                <button
-                    onClick={() => setPage(2)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 2
-                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    2
-                </button>
-                <button
-                    onClick={() => setPage(3)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 3
-                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    3
-                </button>
-                <button
-                    onClick={() => setPage((p) => Math.min(3, p + 1))}
-                    className="rounded-lg border-2 border-black bg-white px-3 py-1.5 font-mono text-xs font-bold text-black transition-all hover:bg-zinc-100"
-                >
-                    Berikutnya
-                </button>
-            </div>
+            <TablePagination
+                page={currentPage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+            />
         </div>
     );
 }
