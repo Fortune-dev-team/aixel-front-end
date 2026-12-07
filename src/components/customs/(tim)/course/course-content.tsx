@@ -50,9 +50,9 @@ export function CourseContent() {
 
             {!hasGoal ? (
                 <EmptyState
-                    message="Belum ada goal aktif. Pilih goal dulu."
+                    message="Belum ada goal aktif. Pilih goal untuk memulai course."
                     actionLabel="Pilih goal"
-                    onAction={() => router.push("/team/goal")}
+                    onAction={() => setCourseGoalMode(true)}
                 />
             ) : (
                 <>

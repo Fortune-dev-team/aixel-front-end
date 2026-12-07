@@ -5,7 +5,10 @@ import { GoalProgressTable } from "./tables/goal-progress-table"
 import { OwnedAttributesTable } from "./tables/owned-attributes-table"
 import { useDashboard } from "./use-dashboard"
 import { DashboardHeader } from "./widgets/dashboard-header"
-
+import { Button } from "@/components/ui/button"
+import { TesAwalHeader } from "../tes-awal/widgets/tes-awal-header"
+import { TesAwalTable } from "../tes-awal/tables/tes-awal-table"
+import { useTesAwal } from "../tes-awal/use-tes-awal"
 export function DashboardContent() {
     const {
         demoState,
@@ -16,6 +19,11 @@ export function DashboardContent() {
         goToGoalSelection,
         goToCourse,
     } = useDashboard()
+
+    const {
+        data: tesAwalData,
+        handleUlangiTes,
+    } = useTesAwal()
 
     return (
         <div className="w-full">
@@ -33,7 +41,22 @@ export function DashboardContent() {
                     <StatCard key={stat.label} label={stat.label} value={stat.value} />
                 ))}
             </section>
+                <section className="mt-8 w-full rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <TesAwalHeader />
 
+                        <Button
+                            variant="coral"
+                            size="sm"
+                            onPress={handleUlangiTes}
+                            className="shrink-0 cursor-pointer text-[#0A0A0A]"
+                        >
+                            Ulangi tes
+                        </Button>
+                    </div>
+
+                    <TesAwalTable rows={tesAwalData} />
+                </section>
             <GoalProgressTable
                 rows={goals}
                 onOpenCourse={goToCourse}
