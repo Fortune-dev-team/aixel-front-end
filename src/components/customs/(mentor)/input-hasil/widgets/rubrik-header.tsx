@@ -8,7 +8,7 @@ export function RubrikWawancaraHeader({
     description = "Lembar penilaian yang sama untuk semua mentor. Anda tidak boleh menilai diri sendiri atau orang yang punya konflik kepentingan.",
 }: RubrikWawancaraHeaderProps) {
     return (
-        <div className="mb-6">
+        <div className="mb-4">
             <h1 className="font-heading text-xl font-extrabold tracking-tight text-[#0A0A0A]">
                 {title}
             </h1>

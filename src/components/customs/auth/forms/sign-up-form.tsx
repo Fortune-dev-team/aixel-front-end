@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Card, Form, Link } from "@heroui/react";
 import { TextFieldInput } from "../input/text-field-input";
 import PasswordFieldInput from "../input/password-field-input";
@@ -11,6 +12,8 @@ export default function SignUpForm() {
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const router = useRouter();
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -19,6 +22,12 @@ export default function SignUpForm() {
         const formData = new FormData(e.currentTarget);
         const password = formData.get("password") as string;
         const confirmPassword = formData.get("confirmPassword") as string;
+        
+        try {
+            router.push("/team/dashboard");
+        } finally {
+            setIsLoading(false);
+        }
 
         if (password.length < 8) {
             setError("Kata sandi minimal 8 karakter.");
@@ -82,7 +91,7 @@ export default function SignUpForm() {
                             <p className="text-xs font-medium text-[#e11d48]">{error}</p>
                         )}
 
-                        <AuthSubmitButton label="Daftar" />
+                        <AuthSubmitButton label="Daftar" isLoading={isLoading}/>
                     </Form>
 
                     <div className="mt-4 flex items-center justify-center text-xs text-neutral-700">

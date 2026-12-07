@@ -17,9 +17,6 @@ export default function HeroSection() {
                         <Button variant="coral" className="w-full sm:w-auto">
                             Mulai tes awal
                         </Button>
-                        <Button variant="white" className="w-full sm:w-auto">
-                            Pelajari lebih lanjut
-                        </Button>
                     </div>
                 </div>
                 <div className="w-full max-w-lg lg:max-w-xl">
