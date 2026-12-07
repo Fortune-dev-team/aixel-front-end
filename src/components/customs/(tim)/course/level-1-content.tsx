@@ -2,31 +2,17 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { AnswerOption } from "@/components/ui/answer-option";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/Chip";
 import { RadioGroup } from "@/components/ui/radio-field";
 import { StepBadge } from "@/components/ui/stepbadge";
+import { AnswerFeedbackModal } from "./widgets/answer-feedback-modal";
 import { LEVEL1_QUIZ_SETS } from "./constants";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
 
 type Level1Step = "materi" | "latihan" | "hasil";
-
-function FeedbackCat() {
-  return (
-    <div aria-hidden="true" className="relative mx-auto h-28 w-28 overflow-hidden">
-      <Image
-        src="/assets/images/landing-page/hero-image.png"
-        alt=""
-        width={2568}
-        height={1592}
-        className="absolute left-1/2 top-1/2 h-[165%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2"
-      />
-    </div>
-  );
-}
 
 export function Level1Content() {
   const router = useRouter();
@@ -126,43 +112,16 @@ export function Level1Content() {
         backHref="/team/course"
       />
 
-      {feedback && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="answer-feedback-title"
-            aria-describedby="answer-feedback-description"
-            className="w-full max-w-xs rounded-2xl border border-[#0A0A0A] bg-white p-6 text-center shadow-[5px_5px_0_0_#0A0A0A] motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in duration-200"
-          >
-            <FeedbackCat />
-            <h3
-              id="answer-feedback-title"
-              className="mt-2 font-sans text-lg font-bold text-[#0A0A0A]"
-            >
-              {feedback === "correct" ? "Mantap!" : "Belum tepat!"}
-            </h3>
-            <p
-              id="answer-feedback-description"
-              className="mt-1 font-sans text-sm text-[#6B6B6B]"
-            >
-              {feedback === "correct"
-                ? "Jawabanmu tepat."
-                : "Tidak apa-apa, tetap semangat!"}
-            </p>
-            <Button
-              variant="coral"
-              size="sm"
-              onPress={handleContinue}
-              className="mt-4"
-            >
-              Lanjut
-            </Button>
-          </div>
-        </div>
-      )}
+      <AnswerFeedbackModal
+        isOpen={Boolean(feedback)}
+        title={feedback === "correct" ? "Mantap!" : "Belum tepat!"}
+        description={
+          feedback === "correct"
+            ? "Jawabanmu tepat."
+            : "Tidak apa-apa, tetap semangat!"
+        }
+        onContinue={handleContinue}
+      />
 
       {step === "materi" && (
         <div className="space-y-4">

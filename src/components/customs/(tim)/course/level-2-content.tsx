@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip } from "@/components/ui/Chip";
-import { CheckCircle2 } from "lucide-react";
 import {
     LEVEL2_CASE_PROMPTS,
     LEVEL2_FAILED_RUBRIC,
@@ -14,6 +13,7 @@ import {
 } from "./constants";
 import type { CaseRubricRow } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
+import { AnswerFeedbackModal } from "./widgets/answer-feedback-modal";
 import { CourseHeader } from "./widgets/course-header";
 
 type Level2Step = "materi" | "latihan" | "hasil";
@@ -36,18 +36,6 @@ export function Level2Content() {
     const [feedback, setFeedback] = React.useState(false);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isPassed, setIsPassed] = React.useState(false);
-
-    const feedbackTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
-        null
-    );
-
-    React.useEffect(() => {
-        return () => {
-            if (feedbackTimer.current) {
-                clearTimeout(feedbackTimer.current);
-            }
-        };
-    }, []);
 
     const currentCasePrompt = LEVEL2_CASE_PROMPTS[caseIndex];
     const isLastCase = caseIndex === LEVEL2_CASE_PROMPTS.length - 1;
@@ -87,30 +75,27 @@ export function Level2Content() {
 
         setIsSubmitting(true);
         setFeedback(true);
+    };
 
-        feedbackTimer.current = setTimeout(() => {
-            setFeedback(false);
-            setIsSubmitting(false);
-            feedbackTimer.current = null;
-            setAnswerText("");
+    const handleContinueCase = () => {
+        if (!feedback) return;
 
-            if (isLastCase) {
-                handleFinishCases();
-            } else {
-                setCaseIndex((prev) => prev + 1);
-            }
-        }, 1300);
+        setFeedback(false);
+        setIsSubmitting(false);
+        setAnswerText("");
+
+        if (isLastCase) {
+            handleFinishCases();
+        } else {
+            setCaseIndex((prev) => prev + 1);
+        }
     };
 
     const handleRetryNewCase = () => {
-        if (feedbackTimer.current) {
-            clearTimeout(feedbackTimer.current);
-            feedbackTimer.current = null;
-        }
-
         setCaseIndex(0);
         setAnswers({});
         setAnswerText("");
+        setIsSubmitting(false);
         setIsPassed(false);
         setStep("latihan");
     };
@@ -135,28 +120,16 @@ export function Level2Content() {
                 backHref="/team/course"
             />
 
-            {feedback && (
-                <div
-                    role="status"
-                    aria-live="assertive"
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
-                >
-                    <div className="w-full max-w-xs rounded-2xl border-2 border-[#0A0A0A] bg-emerald-50 p-6 text-center shadow-[4px_4px_0_0_#0A0A0A] motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in duration-200">
-                        <CheckCircle2
-                            size={48}
-                            className="mx-auto text-emerald-600"
-                        />
-                        <h3 className="mt-3 font-mono text-lg font-bold text-emerald-800">
-                            Jawaban terkirim!
-                        </h3>
-                        <p className="mt-1 text-sm text-emerald-700">
-                            {isLastCase
-                                ? "Semua studi kasus selesai. Menyiapkan hasil penilaian..."
-                                : "Jawaban berhasil dicatat. Lanjut ke kasus berikutnya!"}
-                        </p>
-                    </div>
-                </div>
-            )}
+            <AnswerFeedbackModal
+                isOpen={feedback}
+                title="Jawaban terkirim!"
+                description={
+                    isLastCase
+                        ? "Semua studi kasus selesai. Lanjut untuk melihat hasil penilaian."
+                        : "Jawaban berhasil dicatat. Lanjut ke kasus berikutnya!"
+                }
+                onContinue={handleContinueCase}
+            />
 
             {/* Step 1: Materi */}
             {step === "materi" && (
