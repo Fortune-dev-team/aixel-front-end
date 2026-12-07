@@ -1,4 +1,4 @@
-export type RiwayatKeputusanStatus = "Ulang" | "Belum selesai" | "Selesai"
+export type RiwayatKeputusanStatus = "Ulang" | "Tidak Lulus" | "Lulus"
 
 export type RiwayatViewState = "active" | "empty"
 

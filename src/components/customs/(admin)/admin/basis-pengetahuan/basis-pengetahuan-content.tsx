@@ -101,10 +101,10 @@ const DATA: KnowledgeItem[] = [
 
 export function BasisPengetahuanContent() {
     return (
-        <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-6 max-w-full mx-auto">
             {/* Header */}
             <div>
-                <h1 className="font-mono text-2xl md:text-3xl font-black text-black tracking-tight">
+                <h1 className="font-mono text-2xl font-black text-black tracking-tight">
                     Basis Pengetahuan
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
