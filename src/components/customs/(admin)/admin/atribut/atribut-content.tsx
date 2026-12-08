@@ -12,7 +12,6 @@ interface AtributItem {
     id: string;
     atribut: string;
     kategori: string;
-    level: number;
     indikator: string;
 }
 
@@ -21,21 +20,18 @@ const INITIAL_DATA: AtributItem[] = [
         id: "1",
         atribut: "Komunikasi",
         kategori: "Soft Skill",
-        level: 3,
         indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
     },
     {
         id: "2",
         atribut: "Problem Solving",
         kategori: "Soft Skill",
-        level: 3,
         indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
     },
     {
         id: "3",
         atribut: "Kepemimpinan",
         kategori: "Manajemen",
-        level: 3,
         indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
     },
 ];
@@ -57,25 +53,17 @@ export function AtributContent() {
     const handleAddAtribut = ({
         nama,
         kategori,
-        level,
     }: {
         nama: string;
         kategori: string;
-        level: 1 | 2 | 3;
     }) => {
-        const indikatorByLevel: Record<1 | 2 | 3, string> = {
-            1: "L1 konseptual",
-            2: "L1 konseptual · L2 studi kasus",
-            3: "L1 konseptual · L2 studi kasus · L3 wawancara",
-        };
         setRows((prev) => [
             ...prev,
             {
                 id: String(Date.now()),
                 atribut: nama,
                 kategori,
-                level,
-                indikator: indikatorByLevel[level],
+                indikator: "L1 konseptual · L2 studi kasus · L3 wawancara",
             },
         ]);
         toast.success(`Atribut "${nama}" berhasil ditambahkan.`, { timeout: 4000 });
@@ -92,7 +80,6 @@ export function AtributContent() {
     const columns: DataTableColumn<AtributItem>[] = [
         { key: "atribut", label: "Atribut", align: "left" },
         { key: "kategori", label: "Kategori", align: "left" },
-        { key: "level", label: "Level", align: "left" },
         { key: "indikator", label: "Indikator", align: "left" },
         {
             key: "id",
@@ -114,7 +101,7 @@ export function AtributContent() {
                     Kelola Atribut
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
-                    Atribut, Kategori, Jumlah Level, dan indikator tiap level.
+                    Atribut, Kategori, dan indikator tiap level.
                 </p>
             </div>
 
