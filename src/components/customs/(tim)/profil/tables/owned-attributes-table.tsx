@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,9 @@ interface OwnedAttributesTableProps {
     onUploadClick: (item: AttributeRenewalItem) => void;
 }
 
-type AttributeTableStatus = OwnedAttributeItem["status"] | AttributeRenewalStatus;
+type AttributeTableStatus =
+    | OwnedAttributeItem["status"]
+    | AttributeRenewalStatus;
 
 interface AttributeTableRow {
     id: string;
@@ -62,8 +65,11 @@ function mergeAttributes(
             item,
         ])
     );
+
     const renewalNames = new Set(
-        renewalItems.map((item) => normalizeAttributeName(item.attributeTitle))
+        renewalItems.map((item) =>
+            normalizeAttributeName(item.attributeTitle)
+        )
     );
 
     const renewalRows = renewalItems.map((renewalItem): AttributeTableRow => {
@@ -88,7 +94,8 @@ function mergeAttributes(
 
     const ownedOnlyRows = ownedAttributes
         .filter(
-            (item) => !renewalNames.has(normalizeAttributeName(item.attribute))
+            (item) =>
+                !renewalNames.has(normalizeAttributeName(item.attribute))
         )
         .map(
             (item): AttributeTableRow => ({
@@ -106,43 +113,49 @@ export function OwnedAttributesTable({
     onUploadClick,
 }: OwnedAttributesTableProps) {
     const rows = mergeAttributes(data, renewalItems);
-    const hasNotes = renewalItems.some((item) => Boolean(item.note));
 
     const columns: DataTableColumn<AttributeTableRow>[] = [
         {
             key: "attribute",
             label: "Atribut",
+            width: "min-w-[150px]",
         },
-        { key: "source", label: "Asal" },
-        { key: "passedDate", label: "Tanggal lulus" },
-        { key: "approvedBy", label: "Mentor yang menyetujui" },
-        { key: "expiresAt", label: "Berakhir" },
+        {
+            key: "source",
+            label: "Sumber",
+            width: "min-w-[140px]",
+        },
+        {
+            key: "passedDate",
+            label: "Tanggal Lulus",
+            width: "min-w-[125px]",
+        },
+        {
+            key: "approvedBy",
+            label: "Mentor",
+            width: "min-w-[140px]",
+        },
+        {
+            key: "expiresAt",
+            label: "Masa Berlaku",
+            width: "min-w-[130px]",
+        },
         {
             key: "status",
             label: "Status",
+            width: "min-w-[135px]",
             render: (row) => {
                 const badge = getStatusBadge(row.status);
                 return <Chip variant={badge.variant}>{badge.label}</Chip>;
             },
         },
-        ...(hasNotes
-            ? [
-                {
-                    key: "note",
-                    label: "Catatan",
-                    render: (row: AttributeTableRow) => (
-                        <span className="font-sans text-xs leading-relaxed text-[#404040]">
-                            {row.renewalItem?.note ?? "-"}
-                        </span>
-                    ),
-                },
-            ]
-            : []),
         {
             key: "aksi",
             label: "Aksi",
+            width: "min-w-[135px]",
             render: (row) => {
                 const renewalItem = row.renewalItem;
+
                 const canUpload =
                     renewalItem?.status === "expiring_soon" ||
                     renewalItem?.status === "rejected";
@@ -157,11 +170,6 @@ export function OwnedAttributesTable({
                                 onUploadClick(renewalItem);
                             }
                         }}
-                        className={
-                            canUpload
-                                ? ""
-                                : "pointer-events-none opacity-55 select-none"
-                        }
                     >
                         Unggah bukti
                     </Button>
@@ -171,10 +179,8 @@ export function OwnedAttributesTable({
     ];
 
     return (
-        <section>
-            <h2 className="mb-3 font-mono text-sm font-bold text-[#0A0A0A]">
-                Atribut
-            </h2>
+        <section className="w-full">
+
             <DataTable<AttributeTableRow>
                 ariaLabel="Tabel Atribut"
                 columns={columns}

@@ -136,8 +136,9 @@ export function BankSoalContent() {
     const [page, setPage] = useState(1);
 
     const ITEMS_PER_PAGE = 5;
-    const totalPages = Math.ceil(rows.length / ITEMS_PER_PAGE);
-    const startIndex = (page - 1) * ITEMS_PER_PAGE;
+    const totalPages = Math.max(1, Math.ceil(rows.length / ITEMS_PER_PAGE));
+    const currentPage = Math.min(page, totalPages);
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const paginatedData = rows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     const handlePageChange = (newPage: number) => {
@@ -163,7 +164,14 @@ export function BankSoalContent() {
             handleToggleAktif(deleteTarget.id, false);
             toast.success("Soal dinonaktifkan.", { timeout: 4000 });
         } else {
-            setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
+            const nextRows = rows.filter((row) => row.id !== deleteTarget.id);
+            setRows(nextRows);
+            setPage((current) =>
+                Math.min(
+                    current,
+                    Math.max(1, Math.ceil(nextRows.length / ITEMS_PER_PAGE))
+                )
+            );
             toast.success("Soal berhasil dihapus.", { timeout: 4000 });
         }
         setDeleteTarget(null);
@@ -215,43 +223,45 @@ export function BankSoalContent() {
             <DataTable<SoalItem> ariaLabel="Tabel Bank Soal" columns={columns} rows={paginatedData} />
 
             {/* Pagination Controls */}
-            <div className="flex justify-end items-center gap-2 pt-2">
-                <button
-                    disabled={page === 1}
-                    onClick={() => handlePageChange(page - 1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 1
-                            ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    Sebelumnya
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+            {rows.length > ITEMS_PER_PAGE && (
+                <div className="flex justify-end items-center gap-2 pt-2">
                     <button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
+                        disabled={currentPage === 1}
+                        onClick={() => handlePageChange(currentPage - 1)}
                         className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                            page === pageNum
-                                ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                            currentPage === 1
+                                ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
                                 : "bg-white text-black hover:bg-zinc-100"
                         }`}
                     >
-                        {pageNum}
+                        Sebelumnya
                     </button>
-                ))}
-                <button
-                    disabled={page === totalPages}
-                    onClick={() => handlePageChange(page + 1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === totalPages
-                            ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    Berikutnya
-                </button>
-            </div>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <button
+                            key={pageNum}
+                            onClick={() => handlePageChange(pageNum)}
+                            className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                                currentPage === pageNum
+                                    ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                                    : "bg-white text-black hover:bg-zinc-100"
+                            }`}
+                        >
+                            {pageNum}
+                        </button>
+                    ))}
+                    <button
+                        disabled={currentPage === totalPages}
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
+                            currentPage === totalPages
+                                ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
+                                : "bg-white text-black hover:bg-zinc-100"
+                        }`}
+                    >
+                        Berikutnya
+                    </button>
+                </div>
+            )}
 
             <DetailSoalModal
                 item={detailTarget}

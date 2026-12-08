@@ -1,8 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/formfield";
 import type { TeamProfileForm } from "../interfaces";
 
 interface ProfilFormCardProps {
@@ -24,70 +23,45 @@ export function ProfilFormCard({
     onEdit,
     onCancel,
 }: ProfilFormCardProps) {
-    const readOnlyProps = !isEditing
-        ? {
-            readOnly: true,
-            tabIndex: -1,
-            className:
-                "bg-white text-[#0A0A0A] pointer-events-none select-none cursor-default",
-        }
-        : {
-            className: "bg-white text-[#0A0A0A]",
-        };
-
     return (
-        <div className="w-full rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
+        <div className="w-full rounded-2xl border-2 border-black bg-white p-6 shadow-[4px_4px_0_0_#111111]">
             <form onSubmit={onSubmit} noValidate>
                 <div className="space-y-4">
                     <FormField
                         label="Nama"
-                        htmlFor="profil-name"
-                        error={isEditing ? errors.name : undefined}
-                    >
-                        <Input
-                            id="profil-name"
-                            type="text"
-                            size="sm"
-                            value={formData.name}
-                            onChange={(e) => onChange("name", e.target.value)}
-                            placeholder="Masukkan nama lengkap"
-                            {...readOnlyProps}
-                        />
-                    </FormField>
-
+                        type="text"
+                        value={formData.name}
+                        onChange={(value) => onChange("name", value)}
+                        placeholder="Masukkan nama lengkap"
+                        isReadOnly={!isEditing}
+                        isDisabled={!isEditing}
+                        isRequired
+                        errorMessage={isEditing ? errors.name : undefined}
+                    />
                     <FormField
                         label="Email"
-                        htmlFor="profil-email"
-                        error={isEditing ? errors.email : undefined}
-                    >
-                        <Input
-                            id="profil-email"
-                            type="email"
-                            size="sm"
-                            value={formData.email}
-                            onChange={(e) => onChange("email", e.target.value)}
-                            placeholder="nama@email.com"
-                            {...readOnlyProps}
-                        />
-                    </FormField>
-
+                        type="email"
+                        value={formData.email}
+                        onChange={(value) => onChange("email", value)}
+                        placeholder="nama@email.com"
+                        isReadOnly={!isEditing}
+                        isDisabled={!isEditing}
+                        isRequired
+                        errorMessage={isEditing ? errors.email : undefined}
+                    />
                     <FormField
                         label="Keterangan proyek"
-                        htmlFor="profil-project-note"
-                        error={isEditing ? errors.projectNote : undefined}
-                    >
-                        <Input
-                            id="profil-project-note"
-                            type="text"
-                            size="sm"
-                            value={formData.projectNote}
-                            onChange={(e) =>
-                                onChange("projectNote", e.target.value)
-                            }
-                            placeholder="Peran · Nama perusahaan atau proyek"
-                            {...readOnlyProps}
-                        />
-                    </FormField>
+                        type="text"
+                        value={formData.projectNote}
+                        onChange={(value) => onChange("projectNote", value)}
+                        placeholder="Peran · Nama perusahaan atau proyek"
+                        isReadOnly={!isEditing}
+                        isDisabled={!isEditing}
+                        isRequired
+                        errorMessage={
+                            isEditing ? errors.projectNote : undefined
+                        }
+                    />
                 </div>
 
                 <div className="mt-5 flex justify-end gap-2">

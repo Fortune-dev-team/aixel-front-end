@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { GoalContent } from "@/components/customs/(tim)/goal/goal-content";
 
 export default function GoalPage() {
-    redirect("/team/course");
+    return <GoalContent />;
 }

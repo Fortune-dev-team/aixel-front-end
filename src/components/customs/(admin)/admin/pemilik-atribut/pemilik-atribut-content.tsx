@@ -89,8 +89,9 @@ export function PemilikAtributContent() {
     });
 
     const ITEMS_PER_PAGE = 5;
-    const totalPages = Math.ceil(filteredRows.length / ITEMS_PER_PAGE);
-    const startIndex = (page - 1) * ITEMS_PER_PAGE;
+    const totalPages = Math.max(1, Math.ceil(filteredRows.length / ITEMS_PER_PAGE));
+    const currentPage = Math.min(page, totalPages);
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const paginatedData = filteredRows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     const handlePageChange = (newPage: number) => {
@@ -234,7 +235,10 @@ export function PemilikAtributContent() {
                             </label>
                             <select
                                 value={filterAtribut}
-                                onChange={(e) => setFilterAtribut(e.target.value)}
+                                onChange={(e) => {
+                                    setFilterAtribut(e.target.value);
+                                    setPage(1);
+                                }}
                                 className="h-10 rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-zinc-600 outline-none focus:border-[#ff4a1c]"
                             >
                                 <option value="">Select option</option>
@@ -251,7 +255,10 @@ export function PemilikAtributContent() {
                             </label>
                             <select
                                 value={filterStatus}
-                                onChange={(e) => setFilterStatus(e.target.value)}
+                                onChange={(e) => {
+                                    setFilterStatus(e.target.value);
+                                    setPage(1);
+                                }}
                                 className="h-10 rounded-lg border-[1.5px] border-black bg-[#fdfcfa] px-3 font-mono text-xs text-zinc-600 outline-none focus:border-[#ff4a1c]"
                             >
                                 <option value="">Select option</option>
@@ -279,12 +286,13 @@ export function PemilikAtributContent() {
             />
 
             {/* Pagination Controls */}
+            {filteredRows.length > ITEMS_PER_PAGE && (
             <div className="flex justify-end items-center gap-2 pt-2">
                 <button
-                    disabled={page === 1}
-                    onClick={() => handlePageChange(page - 1)}
+                    disabled={currentPage === 1}
+                    onClick={() => handlePageChange(currentPage - 1)}
                     className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 1
+                        currentPage === 1
                             ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
                             : "bg-white text-black hover:bg-zinc-100"
                     }`}
@@ -296,7 +304,7 @@ export function PemilikAtributContent() {
                         key={pageNum}
                         onClick={() => handlePageChange(pageNum)}
                         className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                            page === pageNum
+                            currentPage === pageNum
                                 ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
                                 : "bg-white text-black hover:bg-zinc-100"
                         }`}
@@ -305,10 +313,10 @@ export function PemilikAtributContent() {
                     </button>
                 ))}
                 <button
-                    disabled={page === totalPages}
-                    onClick={() => handlePageChange(page + 1)}
+                    disabled={currentPage === totalPages}
+                    onClick={() => handlePageChange(currentPage + 1)}
                     className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === totalPages
+                        currentPage === totalPages
                             ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
                             : "bg-white text-black hover:bg-zinc-100"
                     }`}
@@ -316,6 +324,7 @@ export function PemilikAtributContent() {
                     Berikutnya
                 </button>
             </div>
+            )}
 
             <TetapkanPemilikModal
                 isOpen={isAssignOpen}

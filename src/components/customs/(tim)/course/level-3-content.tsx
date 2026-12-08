@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Chip, type ChipVariant } from "@/components/ui/Chip";
-import { cn } from "@/lib/utils";
 import { CertificateDocument } from "../hasil/certificate-document";
 import type { CertificateData } from "../hasil/interfaces";
 import { printCertificateDocument } from "../hasil/print-certificate";
@@ -26,7 +26,56 @@ import type {
 } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
-// import { CourseToast } from "./widgets/course-toast";
+
+type DebugInterviewStatus = Exclude<InterviewStatus, "selecting">;
+
+const DEBUG_BOOKINGS: Record<DebugInterviewStatus, InterviewBooking> = {
+    waiting: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        status: "waiting",
+    },
+    rejected: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        rejectReason:
+            "Mentor tidak dapat menerima pengajuan. Silakan pilih mentor lain dan ajukan kembali.",
+        status: "rejected",
+    },
+    scheduled: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        status: "scheduled",
+    },
+    passed: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        status: "passed",
+    },
+};
+
+const DEBUG_CERTIFICATE: CertificateData = {
+    certificateNumber: "AIX-L3-DEBUG-2026-0001",
+    recipientName: "Alex Santoso",
+    attributeTitle: "Komunikasi",
+    mentorName: "Dimas Prakoso",
+    passedDate: "06 Des 2026",
+    validUntil: "06 Des 2027",
+};
+
+function isInterviewStatus(value: string | null): value is InterviewStatus {
+    return (
+        value === "selecting" ||
+        value === "waiting" ||
+        value === "rejected" ||
+        value === "scheduled" ||
+        value === "passed"
+    );
+}
 
 function getStatusBadge(status: InterviewStatus): { label: string; variant: ChipVariant } | null {
     switch (status) {
@@ -56,16 +105,32 @@ function getStatusBadge(status: InterviewStatus): { label: string; variant: Chip
 }
 
 export function Level3Content() {
-    const { selectedGoal, updateLevelStatus } = useCourseProgress();
+    const searchParams = useSearchParams();
+    const { selectedGoal } = useCourseProgress();
+    const requestedDebugStatus = searchParams.get("debugLevel3");
+    const debugStatus =
+        process.env.NODE_ENV === "development" &&
+        isInterviewStatus(requestedDebugStatus)
+            ? requestedDebugStatus
+            : null;
 
     const [selectedMentor, setSelectedMentor] =
         React.useState<CourseMentor | null>(null);
     const [selectedSlotId, setSelectedSlotId] = React.useState("");
     const [slotError, setSlotError] = React.useState("");
     const [booking, setBooking] = React.useState<InterviewBooking | null>(null);
-    const [certificate, setCertificate] =
-        React.useState<CertificateData | null>(null);
     const certificateRef = React.useRef<HTMLDivElement>(null);
+    const activeBooking =
+        debugStatus === "selecting"
+            ? null
+            : debugStatus
+                ? DEBUG_BOOKINGS[debugStatus]
+                : booking;
+    const activeCertificate =
+        debugStatus === "passed"
+            ? { ...DEBUG_CERTIFICATE, attributeTitle: selectedGoal.title }
+            : null;
+    const badge = activeBooking ? getStatusBadge(activeBooking.status) : null;
 
     const handleOpenScheduleModal = (mentor: CourseMentor) => {
         setSelectedMentor(mentor);
@@ -110,31 +175,10 @@ export function Level3Content() {
         });
     };
 
-    const handleSimulateMentorResponse = (nextStatus: InterviewStatus) => {
-        if (!booking) return;
-
-        setBooking({ ...booking, status: nextStatus });
-
-        if (nextStatus === "passed") {
-            updateLevelStatus(selectedGoal.id, 3, "passed");
-
-            setCertificate({
-                certificateNumber: `AIX-L3-${selectedGoal.id.toUpperCase()}-2026-0001`,
-                recipientName: "Alex Santoso",
-                attributeTitle: selectedGoal.title,
-                mentorName: booking.mentorName,
-                passedDate: "06 Des 2026",
-                validUntil: "06 Des 2027",
-            });
-        }
-    };
-
     const handleDownloadCertificate = () => {
-        if (certificate && certificateRef.current) {
-            printCertificateDocument(certificateRef.current, certificate);
-        }
+        if (!activeCertificate || !certificateRef.current) return;
+        printCertificateDocument(certificateRef.current, activeCertificate);
     };
-    const badge = booking ? getStatusBadge(booking.status) : null;
 
     return (
         <div className="w-full">
@@ -145,7 +189,7 @@ export function Level3Content() {
             />
 
             {/* State 1: Daftar Mentor */}
-            {!booking ? (
+            {!activeBooking ? (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {LEVEL3_MENTORS.map((mentor) => (
                         <div
@@ -177,7 +221,7 @@ export function Level3Content() {
                 /* State 2 - 6: Kartu Status Pengajuan Wawancara */
                 <div className="space-y-4">
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                        {booking.status === "passed" ? (
+                        {activeBooking.status === "passed" ? (
                             <div>
                                 <div className="flex justify-end">
                                     {badge && (
@@ -187,11 +231,11 @@ export function Level3Content() {
                                     )}
                                 </div>
 
-                                {certificate && (
+                                {activeCertificate && (
                                     <div className="flex flex-col gap-4 mt-4">
                                         <CertificateDocument
                                             ref={certificateRef}
-                                            certificate={certificate}
+                                            certificate={activeCertificate}
                                         />
 
                                         {/* Tombol unduh */}
@@ -212,10 +256,10 @@ export function Level3Content() {
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                            {booking.mentorName}
+                                            {activeBooking.mentorName}
                                         </h2>
                                         <p className="mt-1 font-sans text-xs text-[#262626]">
-                                            Jadwal yang Anda ajukan: {booking.requestedSchedule}
+                                            Jadwal yang Anda ajukan: {activeBooking.requestedSchedule}
                                         </p>
                                     </div>
 
@@ -226,16 +270,16 @@ export function Level3Content() {
                                     )}
                                 </div>
 
-                                {booking.status === "waiting" && (
+                                {activeBooking.status === "waiting" && (
                                     <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
                                         Menunggu jawaban mentor.
                                     </p>
                                 )}
 
-                                {booking.status === "rejected" && (
+                                {activeBooking.status === "rejected" && (
                                     <>
                                         <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
-                                            {booking.rejectReason}
+                                            {activeBooking.rejectReason}
                                         </p>
                                         <div className="mt-4">
                                             <Button
@@ -249,43 +293,14 @@ export function Level3Content() {
                                     </>
                                 )}
 
-                                {booking.status === "scheduled" && (
+                                {activeBooking.status === "scheduled" && (
                                     <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
-                                        Mentor menyetujui jadwal, {booking.requestedSchedule}. Hasil muncul setelah mentor mengisi penilaian.
+                                        Mentor menyetujui jadwal, {activeBooking.requestedSchedule}. Hasil muncul setelah mentor mengisi penilaian.
                                     </p>
                                 )}
                             </div>
                         )}
                     </div>
-
-                    {/* Simulasi status mentor
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#0A0A0A]/40 bg-[#FDFCFA] px-3.5 py-2.5">
-                        <span className="font-mono text-[11px] font-semibold text-[#525252]">
-                            Simulasi respon mentor:
-                        </span>
-                        {(
-                            [
-                                { key: "waiting", label: "Menunggu" },
-                                { key: "rejected", label: "Ditolak" },
-                                { key: "scheduled", label: "Dijadwalkan" },
-                                { key: "passed", label: "Lulus" },
-                            ] as const
-                        ).map((item) => (
-                            <button
-                                key={item.key}
-                                type="button"
-                                onClick={() => handleSimulateMentorResponse(item.key)}
-                                className={cn(
-                                    "cursor-pointer rounded border px-2 py-0.5 font-mono text-[11px] transition-colors",
-                                    booking.status === item.key
-                                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
-                                        : "border-[#0A0A0A]/30 bg-white text-[#0A0A0A] hover:bg-[#EFEFEB]"
-                                )}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
-                    </div> */}
                 </div>
             )}
 
