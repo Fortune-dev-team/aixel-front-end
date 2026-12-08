@@ -500,7 +500,7 @@ export default function OnboardingWizard() {
                                     >
                                         {isSubmitting
                                             ? "Menyimpan..."
-                                            : "Terapkan & Masuk ke Dashboard"}
+                                            : "Simpan dan lanjut ke Dashboard"}
                                     </Button>
                                 </div>
                             </Card.Content>
