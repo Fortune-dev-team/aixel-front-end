@@ -170,7 +170,11 @@ export function Level1Content() {
                   Soal {questionIndex + 1} dari {questions.length}
                 </span>
                 <span className="font-mono text-xs text-[#6B6B6B]">
-                  {Math.round(((questionIndex + 1) / questions.length) * 100)}%
+                  {Math.round(
+                    ((questionIndex + (feedback ? 1 : 0)) / questions.length) *
+                      100
+                  )}
+                  %
                 </span>
               </div>
 
@@ -178,7 +182,11 @@ export function Level1Content() {
                 <div
                   className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
                   style={{
-                    width: `${((questionIndex + 1) / questions.length) * 100}%`,
+                    width: `${
+                      ((questionIndex + (feedback ? 1 : 0)) /
+                        questions.length) *
+                      100
+                    }%`,
                   }}
                 />
               </div>

@@ -180,7 +180,9 @@ export function Level2Content() {
                             </span>
                             <span className="font-mono text-xs text-[#6B6B6B]">
                                 {Math.round(
-                                    ((caseIndex + 1) / LEVEL2_CASE_PROMPTS.length) * 100
+                                    ((caseIndex + (feedback ? 1 : 0)) /
+                                        LEVEL2_CASE_PROMPTS.length) *
+                                        100
                                 )}%
                             </span>
                         </div>
@@ -189,7 +191,7 @@ export function Level2Content() {
                             <div
                                 className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
                                 style={{
-                                    width: `${((caseIndex + 1) / LEVEL2_CASE_PROMPTS.length) * 100}%`,
+                                    width: `${((caseIndex + (feedback ? 1 : 0)) / LEVEL2_CASE_PROMPTS.length) * 100}%`,
                                 }}
                             />
                         </div>

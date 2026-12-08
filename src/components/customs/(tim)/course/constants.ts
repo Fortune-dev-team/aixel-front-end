@@ -85,6 +85,39 @@ export const LEVEL1_QUIZ_SETS: QuizQuestion[][] = [
             ],
             correctOptionId: "opt-2",
         },
+        {
+            id: "q3-a",
+            number: 3,
+            question: "Saat menerima masukan yang berbeda dari pendapat Anda, tindakan terbaik adalah...",
+            options: [
+                { id: "opt-1", label: "Mendengarkan sampai selesai lalu menanyakan alasan di balik masukan tersebut" },
+                { id: "opt-2", label: "Langsung menjelaskan mengapa pendapat Anda lebih benar" },
+                { id: "opt-3", label: "Mengalihkan pembicaraan ke topik lain" },
+            ],
+            correctOptionId: "opt-1",
+        },
+        {
+            id: "q4-a",
+            number: 4,
+            question: "Ketika menjelaskan hal teknis kepada orang dengan latar belakang berbeda, sebaiknya Anda...",
+            options: [
+                { id: "opt-1", label: "Menggunakan istilah teknis sebanyak mungkin" },
+                { id: "opt-2", label: "Menyesuaikan bahasa dan memberi contoh yang relevan bagi pendengar" },
+                { id: "opt-3", label: "Menyampaikan semua detail tanpa memeriksa pemahaman" },
+            ],
+            correctOptionId: "opt-2",
+        },
+        {
+            id: "q5-a",
+            number: 5,
+            question: "Anda tidak setuju dengan usulan rekan. Cara menyampaikan ketidaksetujuan yang konstruktif adalah...",
+            options: [
+                { id: "opt-1", label: "Mengkritik kemampuan rekan di depan tim" },
+                { id: "opt-2", label: "Diam meski ada risiko yang belum dibahas" },
+                { id: "opt-3", label: "Menjelaskan kekhawatiran dengan alasan yang spesifik dan mengajak mencari alternatif" },
+            ],
+            correctOptionId: "opt-3",
+        },
     ],
     [
         {
@@ -112,12 +145,46 @@ export const LEVEL1_QUIZ_SETS: QuizQuestion[][] = [
             ],
             correctOptionId: "opt-1",
         },
+        {
+            id: "q3-b",
+            number: 3,
+            question: "Umpan balik yang paling membantu rekan kerja adalah umpan balik yang...",
+            options: [
+                { id: "opt-1", label: "Berfokus pada sifat pribadi rekan" },
+                { id: "opt-2", label: "Menyebutkan perilaku spesifik, dampaknya, dan saran perbaikan" },
+                { id: "opt-3", label: "Disampaikan secara samar agar tidak perlu ditindaklanjuti" },
+            ],
+            correctOptionId: "opt-2",
+        },
+        {
+            id: "q4-b",
+            number: 4,
+            question: "Untuk memastikan kesepakatan dalam rapat, langkah yang tepat adalah...",
+            options: [
+                { id: "opt-1", label: "Merangkum keputusan, penanggung jawab, dan tenggat untuk dikonfirmasi bersama" },
+                { id: "opt-2", label: "Mengakhiri rapat segera setelah diskusi selesai" },
+                { id: "opt-3", label: "Menganggap semua peserta memiliki pemahaman yang sama" },
+            ],
+            correctOptionId: "opt-1",
+        },
+        {
+            id: "q5-b",
+            number: 5,
+            question: "Sebelum presentasi, hal utama yang perlu dipertimbangkan saat menyusun pesan adalah...",
+            options: [
+                { id: "opt-1", label: "Jumlah slide sebanyak mungkin" },
+                { id: "opt-2", label: "Tujuan presentasi dan kebutuhan audiens" },
+                { id: "opt-3", label: "Memasukkan semua informasi tanpa memilih prioritas" },
+            ],
+            correctOptionId: "opt-2",
+        },
     ],
 ];
 
 export const LEVEL2_CASE_PROMPTS: string[] = [
     "Dua rekan berbeda pendapat soal prioritas dan deadline proyek tinggal tiga hari. Jelaskan langkah Anda terkait Komunikasi. Sertakan alasan, dampak, dan tindak lanjut.",
     "Klien meminta perubahan fitur besar dua hari sebelum presentasi akhir sementara tim sudah kelelahan. Jelaskan langkah komunikasi Anda kepada klien dan tim. Sertakan alasan, dampak, dan tindak lanjut.",
+    "Dua pemangku kepentingan meminta prioritas proyek yang saling bertentangan, sementara kapasitas tim terbatas. Jelaskan cara Anda memfasilitasi diskusi, menyepakati prioritas, dan menyampaikan keputusan beserta alasan, dampak, dan tindak lanjut.",
 ];
 
 export const LEVEL2_FAILED_RUBRIC: CaseRubricRow[] = [
