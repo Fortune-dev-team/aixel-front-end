@@ -53,7 +53,7 @@ const INITIAL_DATA: ExtensionReviewItem[] = [
     },
 ];
 
-export function TinjauanPerpanjanganContent() {
+export function PerpanjanganAtributContent() {
     const [rows, setRows] = useState<ExtensionReviewItem[]>(INITIAL_DATA);
     const [rejectTarget, setRejectTarget] = useState<ExtensionReviewItem | null>(null);
     const [page, setPage] = useState(1);
@@ -149,7 +149,7 @@ export function TinjauanPerpanjanganContent() {
             {/* Header */}
             <div>
                 <h1 className="font-mono text-2xl font-black text-black tracking-tight">
-                    Tinjauan Perpanjangan
+                    Perpanjangan Atribut
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600">
                     Periksa bukti kontribusi proyek, lalu terima atau tolak perpanjangan.
