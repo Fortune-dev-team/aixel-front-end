@@ -24,7 +24,7 @@ export function DashboardHeader({
             </div>
 
             {/* Hapus saat sudah integrasi API */}
-            <DemoStateTabs value={demoState} onChange={onDemoStateChange} />
+            {/* <DemoStateTabs value={demoState} onChange={onDemoStateChange} /> */}
         </div>
     )
 }

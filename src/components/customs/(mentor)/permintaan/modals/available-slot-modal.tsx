@@ -101,6 +101,7 @@ export function AvailableSlotModal({
     const [jamMulai, setJamMulai] = useState("09:00")
     const [jamSelesai, setJamSelesai] = useState("10:00")
     const [error, setError] = useState("")
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
     const handleSaveSlot = (e: React.FormEvent) => {
         e.preventDefault()
@@ -130,9 +131,15 @@ export function AvailableSlotModal({
         setIsAdding(false)
     }
 
+    const handleConfirmDelete = (id: string) => {
+        onDeleteSlot(id)
+        setConfirmDeleteId(null)
+    }
+
     const handleCloseModal = () => {
         setIsAdding(false)
         setError("")
+        setConfirmDeleteId(null)
         onClose()
     }
 
@@ -158,6 +165,7 @@ export function AvailableSlotModal({
                             onPress={() => {
                                 setIsAdding((prev) => !prev)
                                 setError("")
+                                setConfirmDeleteId(null)
                             }}
                             className="ml-auto flex h-8 w-8 min-w-0 shrink-0 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-[#0A0A0A] bg-[#ff4405] p-0 text-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] transition-transform data-[hovered=true]:bg-[#f23d00] data-[pressed=true]:translate-x-[1px] data-[pressed=true]:translate-y-[1px] data-[pressed=true]:shadow-none"
                         >
@@ -258,31 +266,72 @@ export function AvailableSlotModal({
                                     </p>
                                 </div>
                             ) : (
-                                slots.map((slot) => (
-                                    <div
-                                        key={slot.id}
-                                        className="flex items-center justify-between gap-3 rounded-lg border-[1.5px] border-[#0A0A0A] bg-white px-3.5 py-2.5 shadow-[2px_2px_0px_#0A0A0A]"
-                                    >
-                                        <div className="flex items-center gap-2.5">
-                                            <span className="rounded border border-[#0A0A0A] bg-[#ff4405]/15 px-2 py-0.5 font-mono text-xs font-bold text-[#0A0A0A]">
-                                                {slot.hari}
-                                            </span>
-                                            <span className="flex items-center gap-1.5 font-mono text-xs text-[#262626]">
-                                                <Clock size={13} />
-                                                {slot.jamMulai} - {slot.jamSelesai}
-                                            </span>
-                                        </div>
+                                slots.map((slot) => {
+                                    const isConfirming = confirmDeleteId === slot.id
 
-                                        <button
-                                            type="button"
-                                            onClick={() => onDeleteSlot(slot.id)}
-                                            aria-label={`Hapus slot ${slot.hari}`}
-                                            className="cursor-pointer rounded-md p-1.5 text-[#525252] transition-colors hover:bg-[#fee2e2] hover:text-[#e11d48]"
+                                    return (
+                                        <div
+                                            key={slot.id}
+                                            className={`flex items-center justify-between gap-3 rounded-lg border-[1.5px] border-[#0A0A0A] px-3.5 py-2.5 shadow-[2px_2px_0px_#0A0A0A] transition-colors ${
+                                                isConfirming
+                                                    ? "bg-[#ffe4e6]"
+                                                    : "bg-white"
+                                            }`}
                                         >
-                                            <Trash2 size={15} />
-                                        </button>
-                                    </div>
-                                ))
+                                            {isConfirming ? (
+                                                <>
+                                                    <span className="font-mono text-xs font-bold text-[#0A0A0A]">
+                                                        Hapus slot {slot.hari} ({slot.jamMulai} - {slot.jamSelesai})?
+                                                    </span>
+
+                                                    <div className="flex shrink-0 items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setConfirmDeleteId(null)
+                                                            }
+                                                            className="cursor-pointer rounded-md border-[1.5px] border-[#0A0A0A] bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#EFEFEB]"
+                                                        >
+                                                            Batal
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleConfirmDelete(slot.id)
+                                                            }
+                                                            className="cursor-pointer rounded-md border-[1.5px] border-[#0A0A0A] bg-[#e11d48] px-2.5 py-1 font-mono text-[11px] font-bold text-white shadow-[1.5px_1.5px_0px_#0A0A0A] hover:bg-[#be123c]"
+                                                        >
+                                                            Hapus
+                                                        </button>
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <div className="flex items-center gap-2.5">
+                                                        <span className="rounded border border-[#0A0A0A] bg-[#ff4405]/15 px-2 py-0.5 font-mono text-xs font-bold text-[#0A0A0A]">
+                                                            {slot.hari}
+                                                        </span>
+                                                        <span className="flex items-center gap-1.5 font-mono text-xs text-[#262626]">
+                                                            <Clock size={13} />
+                                                            {slot.jamMulai} - {slot.jamSelesai}
+                                                        </span>
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setConfirmDeleteId(slot.id)
+                                                        }
+                                                        aria-label={`Hapus slot ${slot.hari}`}
+                                                        className="cursor-pointer rounded-md p-1.5 text-[#525252] transition-colors hover:bg-[#fee2e2] hover:text-[#e11d48]"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
+                                    )
+                                })
                             )}
                         </div>
                     </Modal.Body>
