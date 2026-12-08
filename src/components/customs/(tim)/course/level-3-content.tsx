@@ -188,7 +188,7 @@ export function Level3Content() {
                                 </div>
 
                                 {certificate && (
-                                    <div className="mt-4">
+                                    <div className="flex flex-col gap-4 mt-4">
                                         <CertificateDocument
                                             ref={certificateRef}
                                             certificate={certificate}
@@ -258,7 +258,7 @@ export function Level3Content() {
                         )}
                     </div>
 
-                    {/* Simulasi status mentor */}
+                    {/* Simulasi status mentor
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#0A0A0A]/40 bg-[#FDFCFA] px-3.5 py-2.5">
                         <span className="font-mono text-[11px] font-semibold text-[#525252]">
                             Simulasi respon mentor:
@@ -285,7 +285,7 @@ export function Level3Content() {
                                 {item.label}
                             </button>
                         ))}
-                    </div>
+                    </div> */}
                 </div>
             )}
 

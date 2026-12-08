@@ -127,16 +127,16 @@ export function OwnedAttributesTable({
         },
         ...(hasNotes
             ? [
-                  {
-                      key: "note",
-                      label: "Catatan",
-                      render: (row: AttributeTableRow) => (
-                          <span className="font-sans text-xs leading-relaxed text-[#404040]">
-                              {row.renewalItem?.note ?? "-"}
-                          </span>
-                      ),
-                  },
-              ]
+                {
+                    key: "note",
+                    label: "Catatan",
+                    render: (row: AttributeTableRow) => (
+                        <span className="font-sans text-xs leading-relaxed text-[#404040]">
+                            {row.renewalItem?.note ?? "-"}
+                        </span>
+                    ),
+                },
+            ]
             : []),
         {
             key: "aksi",

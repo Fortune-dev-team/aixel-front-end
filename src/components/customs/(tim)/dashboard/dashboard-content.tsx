@@ -41,10 +41,12 @@ export function DashboardContent() {
                     <StatCard key={stat.label} label={stat.label} value={stat.value} />
                 ))}
             </section>
-                <section className="mt-8 w-full rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <section className="mt-8 w-full rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
+                <div className="flex flex-col items-center sm:flex-row sm:items-start sm:justify-between ">
+                    <div>
                         <TesAwalHeader />
-
+                    </div>
+                    <div className="h-full flex items-center justify-center">
                         <Button
                             variant="coral"
                             size="sm"
@@ -54,9 +56,10 @@ export function DashboardContent() {
                             Ulangi tes
                         </Button>
                     </div>
+                </div>
 
-                    <TesAwalTable rows={tesAwalData} />
-                </section>
+                {/* <TesAwalTable rows={tesAwalData} /> */}
+            </section>
             <GoalProgressTable
                 rows={goals}
                 onOpenCourse={goToCourse}

@@ -109,38 +109,50 @@ export function TinjauanPerpanjanganContent() {
             key: "status",
             label: "Status",
             align: "left",
+            width: "w-48",
             render: (row) => {
                 const variant =
                     row.status === "Diterima"
                         ? "green"
                         : row.status === "Ditolak"
-                          ? "red"
-                          : "amber";
-                return <Chip variant={variant}>{row.status}</Chip>;
+                            ? "red"
+                            : "amber";
+                return (
+                    <Chip variant={variant} className="w-40 justify-center">
+                        {row.status}
+                    </Chip>
+                );
             },
         },
         {
             key: "id",
             label: "Aksi",
             align: "left",
-            render: (row) => (
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="green"
-                        size="sm"
-                        onPress={() => handleApprove(row.id)}
-                    >
-                        Terima
-                    </Button>
-                    <Button
-                        variant="red"
-                        size="sm"
-                        onPress={() => setRejectTarget(row)}
-                    >
-                        Tolak
-                    </Button>
-                </div>
-            ),
+            render: (row) => {
+                const isReviewed = row.status !== "Menunggu tinjauan";
+
+                return (
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant="green"
+                            size="sm"
+                            disabled={isReviewed}
+                            onPress={() => handleApprove(row.id)}
+                            className="text-white"
+                        >
+                            Terima
+                        </Button>
+                        <Button
+                            variant="red"
+                            size="sm"
+                            disabled={isReviewed}
+                            onPress={() => setRejectTarget(row)}
+                        >
+                            Tolak
+                        </Button>
+                    </div>
+                );
+            },
         },
     ];
 
@@ -168,11 +180,10 @@ export function TinjauanPerpanjanganContent() {
                 <button
                     disabled={page === 1}
                     onClick={() => handlePageChange(page - 1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 1
-                            ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
+                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${page === 1
+                        ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
+                        : "bg-white text-black hover:bg-zinc-100"
+                        }`}
                 >
                     Sebelumnya
                 </button>
@@ -180,11 +191,10 @@ export function TinjauanPerpanjanganContent() {
                     <button
                         key={pageNum}
                         onClick={() => handlePageChange(pageNum)}
-                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                            page === pageNum
-                                ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
-                                : "bg-white text-black hover:bg-zinc-100"
-                        }`}
+                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${page === pageNum
+                            ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                            : "bg-white text-black hover:bg-zinc-100"
+                            }`}
                     >
                         {pageNum}
                     </button>
@@ -192,11 +202,10 @@ export function TinjauanPerpanjanganContent() {
                 <button
                     disabled={page === totalPages}
                     onClick={() => handlePageChange(page + 1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === totalPages
-                            ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
+                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${page === totalPages
+                        ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
+                        : "bg-white text-black hover:bg-zinc-100"
+                        }`}
                 >
                     Berikutnya
                 </button>

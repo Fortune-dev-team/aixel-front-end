@@ -31,10 +31,10 @@ export const MentorInviteBanner = ({
             <p className="text-sm text-zinc-500">{description}</p>
         </div>
         <div className="flex shrink-0 gap-3">
-            <Button variant="green" onPress={onAccept} disabled={isDisabled}>
+            <Button variant="green" onPress={onAccept} disabled={isDisabled} className="text-white">
                 {acceptLabel}
             </Button>
-            <Button variant="white" onPress={onDecline} disabled={isDisabled}>
+            <Button variant="red" onPress={onDecline} disabled={isDisabled}>
                 {declineLabel}
             </Button>
         </div>
