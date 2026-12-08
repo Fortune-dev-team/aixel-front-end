@@ -40,39 +40,43 @@ export function PermintaanActionButtons({
 
     return (
         <>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-                {showApprovalActions && (
-                    <>
-                        <Button
-                            type="button"
-                            variant="green"
-                            size="sm"
-                            disabled={isDisabled}
-                            onPress={onApprove}
-                            className="text-white"
-                        >
-                            Terima
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="red"
-                            size="sm"
-                            disabled={isDisabled}
-                            onPress={onOpenReject}
-                        >
-                            Tolak
-                        </Button>
-                    </>
-                )}
+            <div className="mt-3 flex flex-wrap justify-between items-center gap-2">
+                <div className="flex flex-wrap gap-2">
+                    {showApprovalActions && (
+                        <>
+                            <Button
+                                type="button"
+                                variant="green"
+                                size="sm"
+                                disabled={isDisabled}
+                                onPress={onApprove}
+                                className="text-white"
+                            >
+                                Terima
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="red"
+                                size="sm"
+                                disabled={isDisabled}
+                                onPress={onOpenReject}
+                            >
+                                Tolak
+                            </Button>
+                        </>
+                    )}
+                </div>
 
-                <Button
-                    type="button"
-                    variant="white"
-                    size="sm"
-                    onPress={() => setIsRingkasanOpen(true)}
-                >
-                    Lihat Ringkasan
-                </Button>
+                <div className="">
+                    <Button
+                        type="button"
+                        variant="white"
+                        size="sm"
+                        onPress={() => setIsRingkasanOpen(true)}
+                    >
+                        Lihat Ringkasan
+                    </Button>
+                </div>
             </div>
 
             <RingkasanKandidatModal
