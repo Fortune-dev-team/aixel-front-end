@@ -1,33 +1,25 @@
 "use client"
 
-import * as React from "react"
 import { useRouter } from "next/navigation"
-import { DASHBOARD_STATES } from "./constants"
-import type { DashboardDemoState } from "./interfaces"
+import { DASHBOARD_SNAPSHOT } from "./constants"
 
 export function useDashboard() {
     const router = useRouter()
-    const [demoState, setDemoState] =
-        React.useState<DashboardDemoState>("completed")
-
-    const currentData = DASHBOARD_STATES[demoState]
 
     const statItems = [
-        { label: "Goal aktif", value: currentData.stats.goalAktif },
-        { label: "Atribut dimiliki", value: currentData.stats.atributDimiliki },
-        { label: "Level 3 terbuka", value: currentData.stats.level3Terbuka },
-        { label: "Notifikasi", value: currentData.stats.notifikasi },
+        { label: "Goal aktif", value: DASHBOARD_SNAPSHOT.stats.goalAktif },
+        { label: "Atribut dimiliki", value: DASHBOARD_SNAPSHOT.stats.atributDimiliki },
+        { label: "Level 3 terbuka", value: DASHBOARD_SNAPSHOT.stats.level3Terbuka },
+        { label: "Notifikasi", value: DASHBOARD_SNAPSHOT.stats.notifikasi },
     ]
 
     const goToGoalSelection = () => router.push("/team/course")
     const goToCourse = () => router.push("/team/course")
 
     return {
-        demoState,
-        setDemoState,
         statItems,
-        goals: currentData.goals,
-        ownedAttributes: currentData.ownedAttributes,
+        goals: DASHBOARD_SNAPSHOT.goals,
+        ownedAttributes: DASHBOARD_SNAPSHOT.ownedAttributes,
         goToGoalSelection,
         goToCourse,
     }

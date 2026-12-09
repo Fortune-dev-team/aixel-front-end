@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
+import { toast } from "@heroui/react"
 import { MOCK_NOTIFIKASI_ITEMS } from "./constants"
-import type { NotifikasiItem, NotifikasiViewState } from "./interfaces"
+import type { NotifikasiItem } from "./interfaces"
 
 interface UseNotifikasiOptions {
     initialItems?: NotifikasiItem[]
@@ -16,36 +17,14 @@ export function useNotifikasi({
     onMarkAllRead,
 }: UseNotifikasiOptions = {}) {
     const [items, setItems] = React.useState<NotifikasiItem[]>(initialItems)
-    const [viewState, setViewState] = React.useState<NotifikasiViewState>(
-        initialItems.length > 0 ? "active" : "empty"
-    )
     const [isProcessing, setIsProcessing] = React.useState(false)
-
-    // Sinkronisasi otomatis ketika data dari backend diperbarui
-    React.useEffect(() => {
-        setItems(initialItems)
-        setViewState(initialItems.length > 0 ? "active" : "empty")
-    }, [initialItems])
-
-    const handleViewStateChange = (nextState: NotifikasiViewState) => {
-        setViewState(nextState)
-        if (nextState === "empty") {
-            setItems([])
-        } else {
-            setItems(initialItems.length > 0 ? initialItems : MOCK_NOTIFIKASI_ITEMS)
-        }
-    }
 
     const handleDismiss = async (id: string) => {
         try {
             setIsProcessing(true)
             await onDismissItem?.(id)
 
-            setItems((prev) => {
-                const remaining = prev.filter((item) => item.id !== id)
-                if (remaining.length === 0) setViewState("empty")
-                return remaining
-            })
+            setItems((prev) => prev.filter((item) => item.id !== id))
         } finally {
             setIsProcessing(false)
         }
@@ -56,8 +35,10 @@ export function useNotifikasi({
             setIsProcessing(true)
             await onMarkAllRead?.()
 
-            setItems([])
-            setViewState("empty")
+            setItems((prev) => prev.map((item) => ({ ...item, isRead: true })))
+            toast.success("Semua notifikasi ditandai sudah dibaca.", {
+                timeout: 4000,
+            })
         } finally {
             setIsProcessing(false)
         }
@@ -65,8 +46,6 @@ export function useNotifikasi({
 
     return {
         items,
-        viewState,
-        setViewState: handleViewStateChange,
         isProcessing,
         handleDismiss,
         handleMarkAllRead,

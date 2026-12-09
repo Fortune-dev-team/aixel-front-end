@@ -1,5 +1,3 @@
-export type NotifikasiViewState = "active" | "empty"
-
 export interface NotifikasiItem {
     id: string
     pesan: string

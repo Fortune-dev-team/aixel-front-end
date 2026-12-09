@@ -1,6 +1,7 @@
 "use client";
 // organisms/MentorInviteBanner.tsx
 import { Button } from "./button";
+import { Chip } from "./Chip";
 
 export interface MentorInviteBannerProps {
     title?: string;
@@ -9,6 +10,7 @@ export interface MentorInviteBannerProps {
     declineLabel?: string;
     onAccept?: () => void;
     onDecline?: () => void;
+    responseStatus?: "accepted" | "rejected";
     isDisabled?: boolean;
     className?: string;
 }
@@ -20,6 +22,7 @@ export const MentorInviteBanner = ({
     declineLabel = "Tidak bersedia",
     onAccept,
     onDecline,
+    responseStatus,
     isDisabled = false,
     className = "",
 }: MentorInviteBannerProps) => (
@@ -30,13 +33,22 @@ export const MentorInviteBanner = ({
             <h3 className="font-mono text-base font-bold text-black">{title}</h3>
             <p className="text-sm text-zinc-500">{description}</p>
         </div>
-        <div className="flex shrink-0 gap-3">
-            <Button variant="green" onPress={onAccept} disabled={isDisabled} className="text-white">
-                {acceptLabel}
-            </Button>
-            <Button variant="red" onPress={onDecline} disabled={isDisabled}>
-                {declineLabel}
-            </Button>
-        </div>
+        {responseStatus ? (
+            <Chip
+                variant={responseStatus === "accepted" ? "green" : "red"}
+                className="w-fit shrink-0"
+            >
+                {responseStatus === "accepted" ? "Diterima" : "Ditolak"}
+            </Chip>
+        ) : (
+            <div className="flex shrink-0 gap-3">
+                <Button variant="green" onPress={onAccept} disabled={isDisabled} className="text-white">
+                    {acceptLabel}
+                </Button>
+                <Button variant="red" onPress={onDecline} disabled={isDisabled}>
+                    {declineLabel}
+                </Button>
+            </div>
+        )}
     </div>
 );

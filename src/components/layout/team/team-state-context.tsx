@@ -1,21 +1,26 @@
+
 "use client";
 
 import * as React from "react";
 
 export interface MentorStatusState {
     status: "empty" | "pending" | "active";
+    invitationStatus: "none" | "pending" | "accepted" | "rejected";
     attributeTitle: string;
     validUntil: string;
 }
 
 interface TeamStateContextValue {
     mentorState: MentorStatusState;
+    invitationNotificationVisible: boolean;
     acceptMentorInvitation: () => void;
     rejectMentorInvitation: (reason: string) => void;
+    dismissMentorInvitationNotification: () => void;
 }
 
 const INITIAL_MENTOR_STATE: MentorStatusState = {
     status: "pending",
+    invitationStatus: "pending",
     attributeTitle: "Komunikasi",
     validUntil: "19 Nov 2027",
 };
@@ -31,11 +36,17 @@ export function TeamStateProvider({
     const [mentorState, setMentorState] =
         React.useState<MentorStatusState>(INITIAL_MENTOR_STATE);
 
+    const [invitationNotificationVisible, setInvitationNotificationVisible] =
+        React.useState(false);
+
     const acceptMentorInvitation = React.useCallback(() => {
         setMentorState((prev) => ({
             ...prev,
             status: "active",
+            invitationStatus: "accepted",
         }));
+
+        setInvitationNotificationVisible(true);
     }, []);
 
     const rejectMentorInvitation = React.useCallback((reason: string) => {
@@ -46,16 +57,32 @@ export function TeamStateProvider({
         setMentorState((prev) => ({
             ...prev,
             status: "empty",
+            invitationStatus: "rejected",
         }));
+
+        setInvitationNotificationVisible(true);
     }, []);
+
+    const dismissMentorInvitationNotification =
+        React.useCallback(() => {
+            setInvitationNotificationVisible(false);
+        }, []);
 
     const value = React.useMemo(
         () => ({
             mentorState,
+            invitationNotificationVisible,
             acceptMentorInvitation,
             rejectMentorInvitation,
+            dismissMentorInvitationNotification,
         }),
-        [mentorState, acceptMentorInvitation, rejectMentorInvitation]
+        [
+            mentorState,
+            invitationNotificationVisible,
+            acceptMentorInvitation,
+            rejectMentorInvitation,
+            dismissMentorInvitationNotification,
+        ]
     );
 
     return (

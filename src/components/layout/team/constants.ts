@@ -5,6 +5,7 @@ export const TEAM_NAV_GROUPS: TeamNavGroup[] = [
         title: "Tim",
         items: [
             { label: "Dashboard", href: "/team/dashboard" },
+            { label: "Goals", href: "/team/goal" },
             { label: "Course", href: "/team/course" },
             { label: "Sertifikat", href: "/team/hasil" },
             { label: "Profil", href: "/team/profil" },

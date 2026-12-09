@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { AnswerOption } from "@/components/ui/answer-option";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/Chip";
@@ -102,7 +103,7 @@ export function Level1Content() {
       ? "Ringkasan materi dan buka sumber asli, lalu lanjut ke latihan."
       : step === "latihan"
         ? "Jawab soal dari materi yang sudah Anda baca. Tidak ada batas waktu."
-        : "Ringkasan materi dan sumber asli, lalu latihan dan penilaian.";
+        : "Hasil latihan dan penilaian.";
 
   return (
     <div className="w-full">
@@ -120,6 +121,7 @@ export function Level1Content() {
             ? "Jawabanmu tepat."
             : "Tidak apa-apa, tetap semangat!"
         }
+        tone={feedback === "correct" ? "success" : "danger"}
         onContinue={handleContinue}
       />
 
@@ -170,7 +172,11 @@ export function Level1Content() {
                   Soal {questionIndex + 1} dari {questions.length}
                 </span>
                 <span className="font-mono text-xs text-[#6B6B6B]">
-                  {Math.round(((questionIndex + 1) / questions.length) * 100)}%
+                  {Math.round(
+                    ((questionIndex + (feedback ? 1 : 0)) / questions.length) *
+                      100
+                  )}
+                  %
                 </span>
               </div>
 
@@ -178,7 +184,11 @@ export function Level1Content() {
                 <div
                   className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
                   style={{
-                    width: `${((questionIndex + 1) / questions.length) * 100}%`,
+                    width: `${
+                      ((questionIndex + (feedback ? 1 : 0)) /
+                        questions.length) *
+                      100
+                    }%`,
                   }}
                 />
               </div>
@@ -237,44 +247,33 @@ export function Level1Content() {
       {step === "hasil" && scoreResult && (
         <div className="space-y-4">
           <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-            <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-              Ringkasan materi
-            </h2>
-            <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-              Dokumen bacaan pengembangan yang disiapkan admin, bukan dari internet.
-            </p>
-
-            <div className="mt-4 flex flex-col justify-between gap-3 rounded-lg border-2 border-[#0A0A0A] bg-[#FDFCFA] px-4 py-3 sm:flex-row sm:items-center">
-              <span className="font-mono text-xs font-medium text-[#0A0A0A]">
-                Dasar Presentasi Efektif · Video
-              </span>
-              <Button
-                variant="black"
-                size="sm"
-                onPress={() =>
-                  window.open("https://www.youtube.com", "_blank", "noopener,noreferrer")
-                }
-              >
-                Buka sumber
-              </Button>
-            </div>
-          </div>
-
-          <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                  Hasil penilaian
-                </h2>
-                <p className="mt-1 font-sans text-xs font-medium text-[#262626]">
-                  Benar {scoreResult.correct} dari {scoreResult.total} (
-                  {scoreResult.percentage}%). Minimum lulus 60%.
-                </p>
-                {!scoreResult.passed && (
-                  <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-                    Tidak ada batas pengulangan. Jawaban untuk Level 1 tidak bisa diulang lagi dengan soal yang sama.
+              <div className="flex items-start gap-3">
+                <Image
+                  src={
+                    scoreResult.passed
+                      ? "/assets/mascot/Maskot-cheer.png"
+                      : "/assets/mascot/Maskot-sad.png"
+                  }
+                  alt=""
+                  width={333}
+                  height={426}
+                  className="h-14 w-14 shrink-0 object-contain"
+                />
+                <div>
+                  <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
+                    Hasil penilaian
+                  </h2>
+                  <p className="mt-1 font-sans text-xs font-medium text-[#262626]">
+                    Benar {scoreResult.correct} dari {scoreResult.total} (
+                    {scoreResult.percentage}%). Minimum lulus 60%.
                   </p>
-                )}
+                  {!scoreResult.passed && (
+                    <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
+                      Tidak ada batas pengulangan. Jawaban untuk Level 1 tidak bisa diulang lagi dengan soal yang sama.
+                    </p>
+                  )}
+                </div>
               </div>
 
               <Chip

@@ -10,17 +10,22 @@ interface AnswerFeedbackModalProps {
     description: string;
     onContinue: () => void;
     continueLabel?: string;
+    tone?: "success" | "danger" | "neutral";
 }
 
-function FeedbackCat() {
+function FeedbackMascot({ tone }: { tone: "success" | "danger" | "neutral" }) {
     return (
-        <div aria-hidden="true" className="relative mx-auto h-28 w-28 overflow-hidden">
+        <div aria-hidden="true" className="mx-auto h-24 w-24">
             <Image
-                src="/assets/images/landing-page/hero-image.png"
+                src={
+                    tone === "danger"
+                        ? "/assets/mascot/Maskot-sad.png"
+                        : "/assets/mascot/Maskot-cheer.png"
+                }
                 alt=""
-                width={2568}
-                height={1592}
-                className="absolute left-[54.5%] top-1/2 h-[120%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2"
+                width={333}
+                height={426}
+                className="h-full w-full object-contain"
             />
         </div>
     );
@@ -32,6 +37,7 @@ export function AnswerFeedbackModal({
     description,
     onContinue,
     continueLabel = "Lanjut",
+    tone = "neutral",
 }: AnswerFeedbackModalProps) {
     const titleId = React.useId();
     const descriptionId = React.useId();
@@ -47,10 +53,16 @@ export function AnswerFeedbackModal({
                 aria-describedby={descriptionId}
                 className="w-full max-w-xs rounded-2xl border border-[#0A0A0A] bg-white p-6 text-center shadow-[5px_5px_0_0_#0A0A0A] motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:fade-in duration-200"
             >
-                <FeedbackCat />
+                <FeedbackMascot tone={tone} />
                 <h3
                     id={titleId}
-                    className="mt-2 font-sans text-lg font-bold text-[#0A0A0A]"
+                    className={`mt-2 font-sans text-lg font-bold ${
+                        tone === "success"
+                            ? "text-[#166534]"
+                            : tone === "danger"
+                              ? "text-[#D92626]"
+                              : "text-[#0A0A0A]"
+                    }`}
                 >
                     {title}
                 </h3>

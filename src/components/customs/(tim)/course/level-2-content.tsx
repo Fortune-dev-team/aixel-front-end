@@ -109,8 +109,8 @@ export function Level2Content() {
         step === "materi"
             ? "Ringkasan materi dan buka sumber aslinya. Setelah itu lanjut ke latihan."
             : step === "latihan"
-                ? "Kirim jawaban untuk setiap studi kasus. Hasil saat ini adalah simulasi frontend."
-                : "Semua jawaban telah dikirim. Hasil berikut hanya simulasi, bukan penilaian AI.";
+                ? "Kirim jawaban untuk setiap studi kasus."
+                : "Semua jawaban telah dikirim. Berikut ringkasan hasil Anda.";
 
     return (
         <div className="w-full">
@@ -180,7 +180,9 @@ export function Level2Content() {
                             </span>
                             <span className="font-mono text-xs text-[#6B6B6B]">
                                 {Math.round(
-                                    ((caseIndex + 1) / LEVEL2_CASE_PROMPTS.length) * 100
+                                    ((caseIndex + (feedback ? 1 : 0)) /
+                                        LEVEL2_CASE_PROMPTS.length) *
+                                        100
                                 )}%
                             </span>
                         </div>
@@ -189,7 +191,7 @@ export function Level2Content() {
                             <div
                                 className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
                                 style={{
-                                    width: `${((caseIndex + 1) / LEVEL2_CASE_PROMPTS.length) * 100}%`,
+                                    width: `${((caseIndex + (feedback ? 1 : 0)) / LEVEL2_CASE_PROMPTS.length) * 100}%`,
                                 }}
                             />
                         </div>
@@ -222,7 +224,7 @@ export function Level2Content() {
                 </div>
             )}
 
-            {/* Step 3: Hasil Penilaian (Simulasi) */}
+            {/* Step 3: Hasil Penilaian */}
             {step === "hasil" && (
                 <div className="space-y-4">
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
@@ -249,7 +251,7 @@ export function Level2Content() {
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
                         <div className="mb-4 flex items-center justify-between gap-3">
                             <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                Hasil penilaian (simulasi)
+                                Hasil penilaian
                             </h2>
 
                             <Chip
@@ -261,7 +263,7 @@ export function Level2Content() {
                         </div>
 
                         <DataTable
-                            ariaLabel="Tabel rubrik penilaian AI"
+                            ariaLabel="Tabel rubrik penilaian"
                             columns={RUBRIC_COLUMNS}
                             rows={isPassed ? LEVEL2_PASSED_RUBRIC : LEVEL2_FAILED_RUBRIC}
                             pageSize={5}
@@ -269,7 +271,7 @@ export function Level2Content() {
 
                         <p className="mt-3 font-sans text-xs text-[#6B6B6B]">
                             {isPassed
-                                ? "Hasil ini hanya simulasi frontend, bukan hasil penilaian AI. Minimum tiap kriteria: 3. Level 3 terbuka."
+                                ? "Minimum tiap kriteria: 3. Level 3 terbuka."
                                 : "Minimum tiap kriteria: 3. Perbaiki kriteria bernilai rendah, lalu coba lagi dengan kasus baru."}
                         </p>
 

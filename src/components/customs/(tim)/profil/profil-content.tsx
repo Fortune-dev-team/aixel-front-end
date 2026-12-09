@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Tabs } from "@heroui/react";
 import { cn } from "@/lib/utils";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ProfilFormCard } from "./cards/profil-form-card";
 import { OwnedAttributesTable } from "./tables/owned-attributes-table";
 import { useProfil } from "./use-profil";
@@ -13,6 +14,13 @@ import { UploadRenewalModal } from "../perpanjangan-atribut/modals/upload-renewa
 import { usePerpanjanganAtribut } from "../perpanjangan-atribut/use-perpanjangan-atribut";
 
 type ProfileTab = "attributes" | "mentor";
+
+interface MentorStatusRow {
+    id: string;
+    attribute: string;
+    status: "pending" | "active";
+    validUntil: string;
+}
 
 const PROFILE_TABS: { id: ProfileTab; label: string }[] = [
     { id: "attributes", label: "Atribut" },
@@ -39,10 +47,48 @@ export function ProfilContent() {
         handleOpenUploadModal,
         handleCloseUploadModal,
         handleSubmitProof,
-        simulateKomunikasiStatus,
     } = usePerpanjanganAtribut();
+    const mentorRows: MentorStatusRow[] =
+        mentorState.status === "empty"
+            ? []
+            : [
+                {
+                    id: "mentor-status",
+                    attribute: mentorState.attributeTitle,
+                    status: mentorState.status,
+                    validUntil:
+                        mentorState.status === "active"
+                            ? mentorState.validUntil
+                            : "Buka Notifikasi untuk merespons undangan.",
+                },
+            ];
 
-    const komunikasiStatus = items.find((item) => item.id === "komunikasi")?.status;
+    const mentorColumns: DataTableColumn<MentorStatusRow>[] = [
+        {
+            key: "attribute",
+            label: "Atribut",
+            width: "min-w-[180px]",
+        },
+        {
+            key: "status",
+            label: "Status",
+            width: "min-w-[170px]",
+            render: (row) => (
+                <Chip variant={row.status === "active" ? "green" : "amber"}>
+                    {row.status === "active" ? "Aktif" : "Menunggu respons"}
+                </Chip>
+            ),
+        },
+        {
+            key: "validUntil",
+            label: "Masa Berlaku / Keterangan",
+            width: "min-w-[280px]",
+            render: (row) =>
+                row.status === "active"
+                    ? row.validUntil
+                    : "Menunggu respons melalui halaman Notifikasi.",
+        },
+    ];
 
     return (
         <div className="w-full">
@@ -58,134 +104,72 @@ export function ProfilContent() {
                 onCancel={handleCancel}
             />
 
-            <section className="mt-6 w-full" aria-label="Atribut dan status mentor">
-                <Tabs
-                    selectedKey={selectedTab}
-                    onSelectionChange={(key) => {
-                        if (key === "attributes" || key === "mentor") {
-                            setSelectedTab(key);
-                        }
-                    }}
-                    aria-label="Bagian profil"
-                >
-                    <div className="overflow-hidden rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] shadow-[3px_3px_0_0_#0A0A0A]">
-                        <Tabs.ListContainer className="border-b-2 rounded-xl border-[#0A0A0A] bg-[#FDFCFA] p-1.5">
-                            <Tabs.List className="flex w-full items-center gap-1 rounded-lg bg-[#EFEFEB] p-1">
-                                {PROFILE_TABS.map((tab) => {
-                                    const isSelected = selectedTab === tab.id;
 
-                                    return (
-                                        <Tabs.Tab
-                                            key={tab.id}
-                                            id={tab.id}
-                                            className={cn(
-                                                "flex-1 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-center font-mono text-xs font-medium transition-colors outline-none",
-                                                isSelected
-                                                    ? "bg-[#0A0A0A] text-[#FDFCFA]"
-                                                    : "text-[#404040] hover:bg-[#EFEFEB]"
-                                            )}
-                                        >
-                                            {tab.label}
-                                        </Tabs.Tab>
-                                    );
-                                })}
-                            </Tabs.List>
-                        </Tabs.ListContainer>
 
-                        <Tabs.Panel id="attributes" className="p-3 outline-none sm:p-5">
-                            <OwnedAttributesTable
-                                data={attributes}
-                                renewalItems={items}
-                                onUploadClick={handleOpenUploadModal}
-                            />
+<section
+    className="mt-6 w-full"
+    aria-label="Atribut dan status mentor"
+>
+    <Tabs
+        selectedKey={selectedTab}
+        onSelectionChange={(key) => {
+            if (key === "attributes" || key === "mentor") {
+                setSelectedTab(key);
+            }
+        }}
+        aria-label="Bagian profil"
+    >
+        <>
+            <Tabs.ListContainer className="w-full border-b-2 border-[#0A0A0A] bg-transparent p-0">
+                <Tabs.List className="!inline-flex !w-fit !min-w-0 !flex-none items-end gap-2 rounded-none bg-transparent p-0">
+                    {PROFILE_TABS.map((tab) => {
+                        const isSelected = selectedTab === tab.id;
 
-                            {/* <div className="mt-6 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#0A0A0A]/40 bg-[#FDFCFA] px-3.5 py-2.5">
-                                <span className="font-mono text-[11px] font-semibold text-[#525252]">
-                                    Simulasi status Komunikasi:
-                                </span>
-                                {(
-                                    [
-                                        { key: "expiring_soon", label: "Hampir habis" },
-                                        { key: "pending_review", label: "Menunggu tinjauan" },
-                                        { key: "active", label: "Aktif" },
-                                        { key: "rejected", label: "Ditolak" },
-                                    ] as const
-                                ).map((option) => (
-                                    <button
-                                        key={option.key}
-                                        type="button"
-                                        onClick={() =>
-                                            simulateKomunikasiStatus(option.key)
-                                        }
-                                        className={cn(
-                                            "cursor-pointer rounded border px-2 py-0.5 font-mono text-[11px] transition-colors",
-                                            komunikasiStatus === option.key
-                                                ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
-                                                : "border-[#0A0A0A]/30 bg-white text-[#0A0A0A] hover:bg-[#EFEFEB]"
-                                        )}
-                                    >
-                                        {option.label}
-                                    </button>
-                                ))}
-                            </div> */}
-
-                            <UploadRenewalModal
-                                item={selectedItem}
-                                onClose={handleCloseUploadModal}
-                                onSubmit={handleSubmitProof}
-                            />
-                        </Tabs.Panel>
-
-                        <Tabs.Panel id="mentor" className="p-3 outline-none sm:p-5">
-                            <div>
-                                {/* {mentorState.status === "active" && ( */}
-                                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                                        <div>
-                                            <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                                Status: Mentor Aktif
-                                            </h2>
-                                            <p className="mt-2 font-sans text-xs text-[#404040]">
-                                                Atribut: {mentorState.attributeTitle}
-                                            </p>
-                                            <p className="mt-1 font-sans text-xs text-[#404040]">
-                                                Masa berlaku: {mentorState.validUntil}
-                                            </p>
-                                        </div>
-                                        <Chip variant="green" className="w-fit shrink-0">
-                                            Aktif
-                                        </Chip>
-                                    </div>
-                                {/* )} */}
-
-                                {/* {mentorState.status === "pending" && (
-                                    <div>
-                                        <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                            Undangan mentor menunggu respons
-                                        </h2>
-                                        <p className="mt-2 font-sans text-xs text-[#404040]">
-                                            Undangan menjadi mentor {mentorState.attributeTitle} masih menunggu respons.
-                                        </p>
-                                        <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-                                            Buka halaman Notifikasi untuk merespons undangan.
-                                        </p>
-                                    </div>
+                        return (
+                            <Tabs.Tab
+                                key={tab.id}
+                                id={tab.id}
+                                className={cn(
+                                    "!inline-flex !w-auto !min-w-fit !flex-none shrink-0 cursor-pointer whitespace-nowrap rounded-t-md rounded-b-none border-2 border-b-0 border-[#0A0A0A] px-5 py-3 font-mono text-xs font-bold outline-none transition-colors",
+                                    isSelected
+                                        ? "bg-[#0A0A0A] text-[#FDFCFA]"
+                                        : "bg-[#FDFCFA] text-[#0A0A0A] hover:bg-[#EFEFEB]"
                                 )}
+                            >
+                                {tab.label}
+                            </Tabs.Tab>
+                        );
+                    })}
+                </Tabs.List>
+            </Tabs.ListContainer>
 
-                                {mentorState.status === "empty" && (
-                                    <div>
-                                        <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                            Belum menjadi mentor
-                                        </h2>
-                                        <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
-                                            Saat ini Anda belum menjadi mentor.
-                                        </p>
-                                    </div>
-                                )} */}
-                            </div>
-                        </Tabs.Panel>
-                    </div>
-                </Tabs>
-            </section>
+            <Tabs.Panel id="attributes" className="pt-5 outline-none">
+                <OwnedAttributesTable
+                    data={attributes}
+                    renewalItems={items}
+                    onUploadClick={handleOpenUploadModal}
+                />
+
+                <UploadRenewalModal
+                    item={selectedItem}
+                    onClose={handleCloseUploadModal}
+                    onSubmit={handleSubmitProof}
+                />
+            </Tabs.Panel>
+
+            <Tabs.Panel id="mentor" className="pt-5 outline-none">
+                <DataTable<MentorStatusRow>
+                    ariaLabel="Tabel Status Mentor"
+                    columns={mentorColumns}
+                    rows={mentorRows}
+                    emptyText="Anda belum memiliki status mentor aktif."
+                />
+            </Tabs.Panel>
+        </>
+    </Tabs>
+</section>
+
+
         </div>
     );
 }
