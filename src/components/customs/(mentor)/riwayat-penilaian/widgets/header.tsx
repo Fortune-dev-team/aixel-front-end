@@ -24,7 +24,7 @@ export function RiwayatPenilaianHeader({
                 </p>
             </div>
 
-            {viewState && onViewStateChange && (
+            {/* {viewState && onViewStateChange && (
                 <div className="flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#0A0A0A] bg-[#FDFCFA] p-1 shadow-[2px_2px_0px_#0A0A0A]">
                     {(
                         [
@@ -51,7 +51,7 @@ export function RiwayatPenilaianHeader({
                         )
                     })}
                 </div>
-            )}
+            )} */}
         </div>
     )
 }
