@@ -9,42 +9,52 @@ import { ConfirmModal } from "../widgets/confirm-modal";
 import { TablePagination } from "../widgets/table-pagination";
 import { EditRubrikModal } from "./modals/edit-rubrik-modal";
 import { GenerateRubrikModal } from "./modals/generate-rubrik-modal";
-import { LihatRubrikModal } from "./modals/lihat-rubrik-modal";
+import { LihatRubrikModal, type RubrikPenilaianRow } from "./modals/lihat-rubrik-modal";
+import { RUBRIK_KRITERIA_BY_ATRIBUT } from "./rubrik-data";
 
 interface LevelMandiriRubrikItem {
     id: string;
     atribut: string;
     status: "Disetujui" | "Draf" | "Belum ada";
-    rubrikText: string;
+    hasilPenilaian: RubrikPenilaianRow[];
 }
 
 const INITIAL_DATA: LevelMandiriRubrikItem[] = [
     {
         id: "1",
-        atribut: "Komunikasi",
-        status: "Disetujui",
-        rubrikText:
-            "Skor 1-4 berdasarkan kejelasan penyampaian pesan, struktur argumen, empati terhadap audiens, dan tindak lanjut konkret.",
+        atribut: "Problem Solving",
+        status: "Draf",
+        hasilPenilaian: RUBRIK_KRITERIA_BY_ATRIBUT["Problem Solving"],
     },
     {
         id: "2",
-        atribut: "Problem Solving",
+        atribut: "Communication",
         status: "Disetujui",
-        rubrikText:
-            "Skor 1-4 berdasarkan ketepatan identifikasi akar masalah, analisis alternatif solusi, dan rencana mitigasi risiko.",
+        hasilPenilaian: RUBRIK_KRITERIA_BY_ATRIBUT.Communication,
     },
     {
         id: "3",
-        atribut: "Kepemimpinan",
-        status: "Draf",
-        rubrikText:
-            "Menilai kemampuan delegasi, pengambilan keputusan di bawah tekanan, dan mediasi konflik tim.",
+        atribut: "Time Management",
+        status: "Belum ada",
+        hasilPenilaian: [],
     },
     {
         id: "4",
-        atribut: "UI/UX",
+        atribut: "Teamwork",
         status: "Belum ada",
-        rubrikText: "",
+        hasilPenilaian: [],
+    },
+    {
+        id: "5",
+        atribut: "Critical Thinking",
+        status: "Belum ada",
+        hasilPenilaian: [],
+    },
+    {
+        id: "6",
+        atribut: "Creative Thinking",
+        status: "Belum ada",
+        hasilPenilaian: [],
     },
 ];
 
@@ -68,13 +78,14 @@ export function LevelMandiriContent() {
         if (!generateTarget) return;
         const targetId = generateTarget.id;
         const targetAtribut = generateTarget.atribut;
+        const kriteriaRows = RUBRIK_KRITERIA_BY_ATRIBUT[targetAtribut] ?? [];
         setRows((prev) =>
             prev.map((item) =>
                 item.id === targetId
                     ? {
                           ...item,
                           status: "Draf",
-                          rubrikText: `Draf rubrik AI untuk atribut ${targetAtribut}: menilai pemahaman konseptual, studi kasus, dan ketepatan solusi.`,
+                          hasilPenilaian: kriteriaRows,
                       }
                     : item
             )
@@ -83,12 +94,27 @@ export function LevelMandiriContent() {
         toast.success(`Draf rubrik ${targetAtribut} berhasil dibuat.`, { timeout: 4000 });
     };
 
-    const handleSaveDraft = (draft: string) => {
+    const approveRubrikById = (id: string, atribut: string) => {
+        setRows((prev) =>
+            prev.map((item) =>
+                item.id === id ? { ...item, status: "Disetujui" } : item
+            )
+        );
+        toast.success(`Rubrik ${atribut} disetujui.`, { timeout: 4000 });
+    };
+
+    const handleApproveFromModal = () => {
+        if (!approveTarget) return;
+        approveRubrikById(approveTarget.id, approveTarget.atribut);
+        setApproveTarget(null);
+    };
+
+    const handleSaveFromReview = (updatedRows: RubrikPenilaianRow[]) => {
         if (!reviewTarget) return;
         setRows((prev) =>
             prev.map((item) =>
                 item.id === reviewTarget.id
-                    ? { ...item, rubrikText: draft, status: "Draf" }
+                    ? { ...item, hasilPenilaian: updatedRows, status: "Draf" }
                     : item
             )
         );
@@ -96,17 +122,17 @@ export function LevelMandiriContent() {
         toast.success("Draf rubrik berhasil disimpan.", { timeout: 4000 });
     };
 
-    const handleApprove = () => {
-        if (!approveTarget) return;
-        const targetAtribut = approveTarget.atribut;
+    const handleApproveFromReview = (updatedRows: RubrikPenilaianRow[]) => {
+        if (!reviewTarget) return;
+        const targetAtribut = reviewTarget.atribut;
         setRows((prev) =>
             prev.map((item) =>
-                item.id === approveTarget.id
-                    ? { ...item, status: "Disetujui" }
+                item.id === reviewTarget.id
+                    ? { ...item, hasilPenilaian: updatedRows, status: "Disetujui" }
                     : item
             )
         );
-        setApproveTarget(null);
+        setReviewTarget(null);
         toast.success(`Rubrik ${targetAtribut} disetujui.`, { timeout: 4000 });
     };
 
@@ -201,12 +227,13 @@ export function LevelMandiriContent() {
 
             <EditRubrikModal
                 atribut={reviewTarget?.atribut ?? ""}
-                initialDraft={reviewTarget?.rubrikText ?? ""}
+                hasilPenilaian={reviewTarget?.hasilPenilaian}
                 isOpen={Boolean(reviewTarget)}
                 onOpenChange={(open) => {
                     if (!open) setReviewTarget(null);
                 }}
-                onSave={handleSaveDraft}
+                onSave={handleSaveFromReview}
+                onApprove={handleApproveFromReview}
             />
 
             <ConfirmModal
@@ -218,12 +245,12 @@ export function LevelMandiriContent() {
                 message={`Setujui rubrik ${approveTarget?.atribut ?? ""}? Setelah disetujui, AI boleh memakainya untuk menilai.`}
                 confirmLabel="Setujui"
                 confirmVariant="coral"
-                onConfirm={handleApprove}
+                onConfirm={handleApproveFromModal}
             />
 
             <LihatRubrikModal
                 title={`Rubrik Level Mandiri · ${viewTarget?.atribut ?? ""}`}
-                content={viewTarget?.rubrikText ?? ""}
+                hasilPenilaian={viewTarget?.hasilPenilaian}
                 isOpen={Boolean(viewTarget)}
                 onOpenChange={(open) => {
                     if (!open) setViewTarget(null);

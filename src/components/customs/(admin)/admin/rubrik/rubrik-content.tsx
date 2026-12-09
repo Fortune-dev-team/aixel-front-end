@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
 import { TablePagination } from "../widgets/table-pagination";
 import { EditRubrikModal } from "./modals/edit-rubrik-modal";
+import { RUBRIK_KRITERIA_BY_ATRIBUT } from "./rubrik-data";
 
 interface RubrikItem {
     id: string;
@@ -60,12 +61,12 @@ export function RubrikContent() {
         currentPage * ITEMS_PER_PAGE
     );
 
-    const handleSaveDraft = (draft: string) => {
+    const handleApproveFromReview = () => {
         if (!editTarget) return;
         setRows((prev) =>
             prev.map((item) =>
                 item.id === editTarget.id
-                    ? { ...item, draftText: draft, statusMandiri: "Draf" }
+                    ? { ...item, statusMandiri: "Disetujui" }
                     : item
             )
         );
@@ -176,7 +177,7 @@ export function RubrikContent() {
                     Kelola Rubrik
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600 max-w-3xl leading-relaxed">
-                    Rubrik Level Mandiri: AI membuat draft, admin mengedit lalu menyetujui. Hanya rubrik yang disetujui boleh di pakai AI. Rubrik wawancara disusun admin
+                    Rubrik mandiri Level 2 dibuat dengan bantuan AI dan disetujui admin, sedangkan rubrik wawancara Level 3 disusun langsung oleh admin.
                 </p>
             </div>
 
@@ -195,12 +196,15 @@ export function RubrikContent() {
 
             <EditRubrikModal
                 atribut={editTarget?.atribut ?? ""}
-                initialDraft={editTarget?.draftText ?? ""}
+                hasilPenilaian={
+                    editTarget ? RUBRIK_KRITERIA_BY_ATRIBUT[editTarget.atribut] : undefined
+                }
                 isOpen={Boolean(editTarget)}
                 onOpenChange={(open) => {
                     if (!open) setEditTarget(null);
                 }}
-                onSave={handleSaveDraft}
+                onSave={() => setEditTarget(null)}
+                onApprove={handleApproveFromReview}
             />
 
             <ConfirmModal

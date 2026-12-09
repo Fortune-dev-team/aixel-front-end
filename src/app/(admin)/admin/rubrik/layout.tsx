@@ -20,7 +20,7 @@ export default function RubrikLayout({ children }: { children: ReactNode }) {
                     Kelola Rubrik
                 </h1>
                 <p className="mt-1 text-sm text-zinc-600 max-w-3xl leading-relaxed">
-                    Rubrik Level Mandiri: AI membuat draft, admin mengedit lalu menyetujui. Hanya rubrik yang disetujui boleh di pakai AI. Rubrik wawancara disusun admin.
+                    Rubrik mandiri Level 2 dibuat dengan bantuan AI dan disetujui admin, sedangkan rubrik wawancara Level 3 disusun langsung oleh admin.
                 </p>
             </div>
 
