@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../widgets/confirm-modal";
 import { TablePagination } from "../widgets/table-pagination";
 import { EditRubrikModal } from "./modals/edit-rubrik-modal";
+import { RUBRIK_KRITERIA_BY_ATRIBUT } from "./rubrik-data";
 
 interface RubrikItem {
     id: string;
@@ -60,12 +61,12 @@ export function RubrikContent() {
         currentPage * ITEMS_PER_PAGE
     );
 
-    const handleSaveDraft = (draft: string) => {
+    const handleApproveFromReview = () => {
         if (!editTarget) return;
         setRows((prev) =>
             prev.map((item) =>
                 item.id === editTarget.id
-                    ? { ...item, draftText: draft, statusMandiri: "Draf" }
+                    ? { ...item, statusMandiri: "Disetujui" }
                     : item
             )
         );
@@ -195,12 +196,14 @@ export function RubrikContent() {
 
             <EditRubrikModal
                 atribut={editTarget?.atribut ?? ""}
-                initialDraft={editTarget?.draftText ?? ""}
+                hasilPenilaian={
+                    editTarget ? RUBRIK_KRITERIA_BY_ATRIBUT[editTarget.atribut] : undefined
+                }
                 isOpen={Boolean(editTarget)}
                 onOpenChange={(open) => {
                     if (!open) setEditTarget(null);
                 }}
-                onSave={handleSaveDraft}
+                onApprove={handleApproveFromReview}
             />
 
             <ConfirmModal
