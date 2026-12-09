@@ -27,6 +27,14 @@ export interface QuizQuestion {
     correctOptionId: string;
 }
 
+export interface Level2CaseSet {
+    id: string;
+    title: string;
+    scope: string;
+    scenario: string;
+    questions: string[];
+}
+
 export interface CaseRubricRow {
     id: string;
     kriteria: string;

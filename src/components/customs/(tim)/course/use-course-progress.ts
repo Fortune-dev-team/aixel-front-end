@@ -5,14 +5,14 @@ import { COURSE_GOALS, INITIAL_GOAL_PROGRESS } from "./constants";
 import type { GoalLevelProgress, LevelNumber, LevelStatus } from "./interfaces";
 
 interface CourseStoreSnapshot {
-    hasGoal: boolean;
+    activeGoalIds: string[];
     selectedGoalId: string;
     progressByGoal: Record<string, GoalLevelProgress>;
 }
 
 const DEFAULT_SNAPSHOT: CourseStoreSnapshot = {
-    hasGoal: true,
-    selectedGoalId: COURSE_GOALS[0].id,
+    activeGoalIds: [],
+    selectedGoalId: "",
     progressByGoal: INITIAL_GOAL_PROGRESS,
 };
 
@@ -38,18 +38,43 @@ function getServerSnapshot(): CourseStoreSnapshot {
     return DEFAULT_SNAPSHOT;
 }
 
-export function setCourseGoalMode(hasGoal: boolean) {
+export function addActiveGoal(goalId: string): boolean {
+    if (currentSnapshot.activeGoalIds.includes(goalId)) {
+        return false;
+    }
+
+    const nextActiveIds = [...currentSnapshot.activeGoalIds, goalId];
     currentSnapshot = {
         ...currentSnapshot,
-        hasGoal,
+        activeGoalIds: nextActiveIds,
+        selectedGoalId: currentSnapshot.selectedGoalId || goalId,
+    };
+    emitChange();
+    return true;
+}
+
+export function removeActiveGoal(goalId: string) {
+    const nextActiveIds = currentSnapshot.activeGoalIds.filter(
+        (id) => id !== goalId
+    );
+    const nextSelectedId =
+        currentSnapshot.selectedGoalId === goalId
+            ? (nextActiveIds[0] ?? "")
+            : currentSnapshot.selectedGoalId;
+
+    currentSnapshot = {
+        ...currentSnapshot,
+        activeGoalIds: nextActiveIds,
+        selectedGoalId: nextSelectedId,
     };
     emitChange();
 }
 
 export function selectCourseGoal(goalId: string) {
+    if (!currentSnapshot.activeGoalIds.includes(goalId)) return;
+
     currentSnapshot = {
         ...currentSnapshot,
-        hasGoal: true,
         selectedGoalId: goalId,
     };
     emitChange();
@@ -95,8 +120,16 @@ export function updateLevelStatus(
 export function useCourseProgress() {
     const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+    const activeGoals = COURSE_GOALS.filter((g) =>
+        snapshot.activeGoalIds.includes(g.id)
+    );
+
+    const hasGoal = activeGoals.length > 0;
+
     const selectedGoal =
-        COURSE_GOALS.find((g) => g.id === snapshot.selectedGoalId) ?? COURSE_GOALS[0];
+        activeGoals.find((g) => g.id === snapshot.selectedGoalId) ??
+        activeGoals[0] ??
+        COURSE_GOALS[0];
 
     const progress = snapshot.progressByGoal[selectedGoal.id] ?? {
         level1: "active",
@@ -105,10 +138,13 @@ export function useCourseProgress() {
     };
 
     return {
-        hasGoal: snapshot.hasGoal,
+        hasGoal,
+        activeGoals,
+        activeGoalIds: snapshot.activeGoalIds,
         selectedGoal,
         progress,
-        setCourseGoalMode,
+        addActiveGoal,
+        removeActiveGoal,
         selectCourseGoal,
         updateLevelStatus,
     };
