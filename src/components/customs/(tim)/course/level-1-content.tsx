@@ -9,7 +9,7 @@ import { Chip } from "@/components/ui/Chip";
 import { RadioGroup } from "@/components/ui/radio-field";
 import { StepBadge } from "@/components/ui/stepbadge";
 import { AnswerFeedbackModal } from "./widgets/answer-feedback-modal";
-import { LEVEL1_QUIZ_SETS } from "./constants";
+import { LEVEL1_QUIZ_BY_GOAL } from "./constants";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
 
@@ -20,7 +20,6 @@ export function Level1Content() {
   const { selectedGoal, progress, updateLevelStatus } = useCourseProgress();
 
   const [step, setStep] = React.useState<Level1Step>("materi");
-  const [quizSetIndex, setQuizSetIndex] = React.useState(0);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [scoreResult, setScoreResult] = React.useState<{
     correct: number;
@@ -33,7 +32,9 @@ export function Level1Content() {
 
   const [feedback, setFeedback] = React.useState<AnswerFeedback>(null);
 
-  const questions = LEVEL1_QUIZ_SETS[quizSetIndex % LEVEL1_QUIZ_SETS.length];
+  const questions =
+    LEVEL1_QUIZ_BY_GOAL[selectedGoal.id] ??
+    LEVEL1_QUIZ_BY_GOAL["problem-solving"];
   const [questionIndex, setQuestionIndex] = React.useState(0);
 
   const currentQuestion = questions[questionIndex];
@@ -85,7 +86,6 @@ export function Level1Content() {
   };
 
   const handleRetryNewQuestions = () => {
-    setQuizSetIndex((prev) => prev + 1);
     setAnswers({});
     setQuestionIndex(0);
     setScoreResult(null);

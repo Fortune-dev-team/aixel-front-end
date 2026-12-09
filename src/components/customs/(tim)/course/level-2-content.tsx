@@ -7,7 +7,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip } from "@/components/ui/Chip";
 import {
-    LEVEL2_CASE_PROMPTS,
+    LEVEL2_CASE_BY_GOAL,
     LEVEL2_FAILED_RUBRIC,
     LEVEL2_PASSED_RUBRIC,
 } from "./constants";
@@ -37,8 +37,12 @@ export function Level2Content() {
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isPassed, setIsPassed] = React.useState(false);
 
-    const currentCasePrompt = LEVEL2_CASE_PROMPTS[caseIndex];
-    const isLastCase = caseIndex === LEVEL2_CASE_PROMPTS.length - 1;
+    const activeCase =
+        LEVEL2_CASE_BY_GOAL[selectedGoal.id] ??
+        LEVEL2_CASE_BY_GOAL["problem-solving"];
+    const caseQuestions = activeCase.questions;
+    const activeQuestion = caseQuestions[caseIndex];
+    const isLastQuestion = caseIndex === caseQuestions.length - 1;
 
     const handleStartCase = () => {
         if (progress.level2 === "active") {
@@ -84,7 +88,7 @@ export function Level2Content() {
         setIsSubmitting(false);
         setAnswerText("");
 
-        if (isLastCase) {
+        if (isLastQuestion) {
             handleFinishCases();
         } else {
             setCaseIndex((prev) => prev + 1);
@@ -112,6 +116,22 @@ export function Level2Content() {
                 ? "Kirim jawaban untuk setiap studi kasus."
                 : "Semua jawaban telah dikirim. Berikut ringkasan hasil Anda.";
 
+    const caseContext = (
+        <div className="rounded-lg border-2 border-[#0A0A0A] bg-[#FFF7F3] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="font-mono text-xs font-bold text-[#0A0A0A] sm:text-sm">
+                    {activeCase.title}
+                </h3>
+                <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[10px] font-medium text-[#6B6B6B]">
+                    {activeCase.scope}
+                </span>
+            </div>
+            <p className="mt-2 font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
+                {activeCase.scenario}
+            </p>
+        </div>
+    );
+
     return (
         <div className="w-full">
             <CourseHeader
@@ -124,9 +144,9 @@ export function Level2Content() {
                 isOpen={feedback}
                 title="Jawaban terkirim!"
                 description={
-                    isLastCase
-                        ? "Semua studi kasus selesai. Lanjut untuk melihat hasil penilaian."
-                        : "Jawaban berhasil dicatat. Lanjut ke kasus berikutnya!"
+                    isLastQuestion
+                        ? "Semua pertanyaan selesai. Lanjut untuk melihat hasil penilaian."
+                        : "Jawaban berhasil dicatat. Lanjut ke pertanyaan berikutnya!"
                 }
                 onContinue={handleContinueCase}
             />
@@ -170,18 +190,20 @@ export function Level2Content() {
             {step === "latihan" && (
                 <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
                     <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                        Studi Kasus
+                        Studi kasus
                     </h2>
+
+                    <div className="mt-4">{caseContext}</div>
 
                     <div className="mt-4 space-y-4">
                         <div className="flex items-center justify-between">
                             <span className="font-mono text-xs font-bold">
-                                Kasus {caseIndex + 1} dari {LEVEL2_CASE_PROMPTS.length}
+                                Pertanyaan {caseIndex + 1} dari {caseQuestions.length}
                             </span>
                             <span className="font-mono text-xs text-[#6B6B6B]">
                                 {Math.round(
                                     ((caseIndex + (feedback ? 1 : 0)) /
-                                        LEVEL2_CASE_PROMPTS.length) *
+                                        caseQuestions.length) *
                                         100
                                 )}%
                             </span>
@@ -191,13 +213,13 @@ export function Level2Content() {
                             <div
                                 className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
                                 style={{
-                                    width: `${((caseIndex + (feedback ? 1 : 0)) / LEVEL2_CASE_PROMPTS.length) * 100}%`,
+                                    width: `${((caseIndex + (feedback ? 1 : 0)) / caseQuestions.length) * 100}%`,
                                 }}
                             />
                         </div>
 
                         <p className="font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
-                            {currentCasePrompt}
+                            {activeQuestion}
                         </p>
 
                         <Textarea
@@ -227,18 +249,19 @@ export function Level2Content() {
             {/* Step 3: Hasil Penilaian */}
             {step === "hasil" && (
                 <div className="space-y-4">
+                    {caseContext}
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
                         <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                            Jawaban studi kasus
+                            Jawaban pertanyaan studi kasus
                         </h2>
                         <div className="mt-3 space-y-4">
-                            {LEVEL2_CASE_PROMPTS.map((prompt, index) => (
+                            {caseQuestions.map((question, index) => (
                                 <div
                                     key={index}
                                     className="border-t border-[#E5E5E5] pt-3 first:border-t-0 first:pt-0"
                                 >
                                     <p className="font-sans text-xs font-medium leading-relaxed text-[#262626] sm:text-sm">
-                                        Kasus {index + 1}: {prompt}
+                                        Pertanyaan {index + 1}: {question}
                                     </p>
                                     <p className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#6B6B6B] sm:text-sm">
                                         {answers[index]}

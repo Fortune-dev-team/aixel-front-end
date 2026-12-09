@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Chip, type ChipVariant } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
-import { COURSE_GOALS, LEVEL_METADATA } from "./constants";
+import { LEVEL_METADATA } from "./constants";
 import type { LevelStatus } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
@@ -35,10 +35,10 @@ export function CourseContent() {
     const router = useRouter();
     const {
         hasGoal,
+        activeGoals,
         selectedGoal,
         progress,
         selectCourseGoal,
-        setCourseGoalMode,
     } = useCourseProgress();
 
     return (
@@ -52,31 +52,24 @@ export function CourseContent() {
                 <EmptyState
                     message="Belum ada goal aktif. Pilih goal untuk memulai course."
                     actionLabel="Pilih goal"
-                    onAction={() => setCourseGoalMode(true)}
+                    onAction={() => router.push("/team/goal")}
                 />
             ) : (
                 <>
-                    {/* Dropdown Pemilih Goal */}
+                    {/* Dropdown Pemilih Goal Aktif */}
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                         <div className="relative w-full max-w-[220px]">
                             <select
                                 aria-label="Pilih goal aktif"
                                 value={selectedGoal.id}
-                                onChange={(e) => {
-                                    if (e.target.value === "__empty__") {
-                                        setCourseGoalMode(false);
-                                        return;
-                                    }
-                                    selectCourseGoal(e.target.value);
-                                }}
+                                onChange={(e) => selectCourseGoal(e.target.value)}
                                 className="w-full cursor-pointer appearance-none rounded-lg border-2 border-[#0A0A0A] bg-[#FDFCFA] px-3 py-2 pr-8 font-mono text-xs font-semibold text-[#0A0A0A] shadow-[2px_2px_0_0_#0A0A0A] focus:outline-none"
                             >
-                                {COURSE_GOALS.map((goal) => (
+                                {activeGoals.map((goal) => (
                                     <option key={goal.id} value={goal.id}>
                                         {goal.title}
                                     </option>
                                 ))}
-                                <option value="__empty__">— Simulasi tanpa goal —</option>
                             </select>
                             <svg
                                 className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#0A0A0A]"
