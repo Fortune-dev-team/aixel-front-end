@@ -14,12 +14,12 @@ const steps = [
     },
     {
         step: "03",
-        title: "Sertifikat dan penyegaran",
+        title: "Tes bersama mentor",
         description: "Level 3 diuji mentor lewat wawancara offline dengan rubrik yang sama untuk semua."
     },
     {
         step: "04",
-        title: "Sertifikat dan penyegaran",
+        title: "Sertifikat",
         description: "Atribut berlaku 12 sampai 18 bulan. Perpanjang dengan bukti kontribusi proyek nyata."
     }
 ];
