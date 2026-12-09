@@ -55,7 +55,7 @@ export function SertifikatModal({
                             </div>
                         </Modal.Body>
 
-                        <Modal.Footer className="mt-4 flex flex-row items-center justify-start p-0">
+                        <Modal.Footer className="mt-4 flex flex-row items-center justify-end p-0">
                             <Button
                                 variant="white"
                                 size="sm"

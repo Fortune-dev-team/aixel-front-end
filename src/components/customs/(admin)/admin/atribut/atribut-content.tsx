@@ -106,7 +106,7 @@ export function AtributContent() {
             </div>
 
             {/* Action Toolbar */}
-            <div>
+            <div className="flex flex-row items-center justify-end gap-2">
                 <Button variant="coral" size="md" onPress={() => setIsAddOpen(true)}>
                     Tambah atribut
                 </Button>

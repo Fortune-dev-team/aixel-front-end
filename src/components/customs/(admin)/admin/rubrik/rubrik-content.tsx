@@ -203,6 +203,7 @@ export function RubrikContent() {
                 onOpenChange={(open) => {
                     if (!open) setEditTarget(null);
                 }}
+                onSave={() => setEditTarget(null)}
                 onApprove={handleApproveFromReview}
             />
 

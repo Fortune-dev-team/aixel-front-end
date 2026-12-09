@@ -110,7 +110,7 @@ export function ReasonModal({
                             </div>
                         </Modal.Body>
 
-                        <Modal.Footer className="mt-4 flex flex-row items-center justify-start gap-2.5 p-0">
+                        <Modal.Footer className="mt-4 flex flex-row items-center justify-end gap-2.5 p-0">
                             <Button
                                 variant="white"
                                 size="sm"

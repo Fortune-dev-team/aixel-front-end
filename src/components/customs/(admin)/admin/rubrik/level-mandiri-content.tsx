@@ -109,10 +109,31 @@ export function LevelMandiriContent() {
         setApproveTarget(null);
     };
 
-    const handleApproveFromReview = () => {
+    const handleSaveFromReview = (updatedRows: RubrikPenilaianRow[]) => {
         if (!reviewTarget) return;
-        approveRubrikById(reviewTarget.id, reviewTarget.atribut);
+        setRows((prev) =>
+            prev.map((item) =>
+                item.id === reviewTarget.id
+                    ? { ...item, hasilPenilaian: updatedRows, status: "Draf" }
+                    : item
+            )
+        );
         setReviewTarget(null);
+        toast.success("Draf rubrik berhasil disimpan.", { timeout: 4000 });
+    };
+
+    const handleApproveFromReview = (updatedRows: RubrikPenilaianRow[]) => {
+        if (!reviewTarget) return;
+        const targetAtribut = reviewTarget.atribut;
+        setRows((prev) =>
+            prev.map((item) =>
+                item.id === reviewTarget.id
+                    ? { ...item, hasilPenilaian: updatedRows, status: "Disetujui" }
+                    : item
+            )
+        );
+        setReviewTarget(null);
+        toast.success(`Rubrik ${targetAtribut} disetujui.`, { timeout: 4000 });
     };
 
     const columns: DataTableColumn<LevelMandiriRubrikItem>[] = [
@@ -211,6 +232,7 @@ export function LevelMandiriContent() {
                 onOpenChange={(open) => {
                     if (!open) setReviewTarget(null);
                 }}
+                onSave={handleSaveFromReview}
                 onApprove={handleApproveFromReview}
             />
 
