@@ -7,13 +7,13 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip } from "@/components/ui/Chip";
 import {
-    LEVEL2_CASE_PROMPTS,
+    LEVEL2_CASE_BY_GOAL,
     LEVEL2_FAILED_RUBRIC,
     LEVEL2_PASSED_RUBRIC,
 } from "./constants";
 import type { CaseRubricRow } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
-import { ConfirmModal } from "./widgets/confirm-modal";
+import { AnswerFeedbackModal } from "./widgets/answer-feedback-modal";
 import { CourseHeader } from "./widgets/course-header";
 
 type Level2Step = "materi" | "latihan" | "hasil";
@@ -31,35 +31,76 @@ export function Level2Content() {
 
     const [step, setStep] = React.useState<Level2Step>("materi");
     const [caseIndex, setCaseIndex] = React.useState(0);
+    const [answers, setAnswers] = React.useState<Record<number, string>>({});
     const [answerText, setAnswerText] = React.useState("");
-    const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
+    const [feedback, setFeedback] = React.useState(false);
+    const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isPassed, setIsPassed] = React.useState(false);
 
-    const currentCasePrompt =
-        LEVEL2_CASE_PROMPTS[caseIndex % LEVEL2_CASE_PROMPTS.length];
+    const activeCase =
+        LEVEL2_CASE_BY_GOAL[selectedGoal.id] ??
+        LEVEL2_CASE_BY_GOAL["problem-solving"];
+    const caseQuestions = activeCase.questions;
+    const activeQuestion = caseQuestions[caseIndex];
+    const isLastQuestion = caseIndex === caseQuestions.length - 1;
 
     const handleStartCase = () => {
         if (progress.level2 === "active") {
             updateLevelStatus(selectedGoal.id, 2, "in_progress");
         }
+        setCaseIndex(0);
+        setAnswers({});
+        setAnswerText("");
         setStep("latihan");
     };
 
-    const handleConfirmSubmit = () => {
-        setIsConfirmOpen(false);
-        const trimmed = answerText.trim();
-        const passed = trimmed.length >= 60;
+    const handleFinishCases = () => {
+        // Dummy result for the frontend preview; answers are not evaluated yet.
+        const passed = true;
+
         setIsPassed(passed);
 
         if (passed) {
             updateLevelStatus(selectedGoal.id, 2, "passed");
         }
+
         setStep("hasil");
     };
 
-    const handleRetryNewCase = () => {
-        setCaseIndex((prev) => prev + 1);
+    const handleSubmitCase = () => {
+        const trimmed = answerText.trim();
+
+        if (!trimmed || isSubmitting) return;
+
+        setAnswers((prev) => ({
+            ...prev,
+            [caseIndex]: trimmed,
+        }));
+
+        setIsSubmitting(true);
+        setFeedback(true);
+    };
+
+    const handleContinueCase = () => {
+        if (!feedback) return;
+
+        setFeedback(false);
+        setIsSubmitting(false);
         setAnswerText("");
+
+        if (isLastQuestion) {
+            handleFinishCases();
+        } else {
+            setCaseIndex((prev) => prev + 1);
+        }
+    };
+
+    const handleRetryNewCase = () => {
+        setCaseIndex(0);
+        setAnswers({});
+        setAnswerText("");
+        setIsSubmitting(false);
+        setIsPassed(false);
         setStep("latihan");
     };
 
@@ -71,7 +112,25 @@ export function Level2Content() {
     const headerSubtitle =
         step === "materi"
             ? "Ringkasan materi dan buka sumber aslinya. Setelah itu lanjut ke latihan."
-            : "Evaluasi berdasarkan rubrik yang disetujui admin.";
+            : step === "latihan"
+                ? "Kirim jawaban untuk setiap studi kasus."
+                : "Semua jawaban telah dikirim. Berikut ringkasan hasil Anda.";
+
+    const caseContext = (
+        <div className="rounded-lg border-2 border-[#0A0A0A] bg-[#FFF7F3] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="font-mono text-xs font-bold text-[#0A0A0A] sm:text-sm">
+                    {activeCase.title}
+                </h3>
+                <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[10px] font-medium text-[#6B6B6B]">
+                    {activeCase.scope}
+                </span>
+            </div>
+            <p className="mt-2 font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
+                {activeCase.scenario}
+            </p>
+        </div>
+    );
 
     return (
         <div className="w-full">
@@ -79,6 +138,17 @@ export function Level2Content() {
                 title={headerTitle}
                 subtitle={headerSubtitle}
                 backHref="/team/course"
+            />
+
+            <AnswerFeedbackModal
+                isOpen={feedback}
+                title="Jawaban terkirim!"
+                description={
+                    isLastQuestion
+                        ? "Semua pertanyaan selesai. Lanjut untuk melihat hasil penilaian."
+                        : "Jawaban berhasil dicatat. Lanjut ke pertanyaan berikutnya!"
+                }
+                onContinue={handleContinueCase}
             />
 
             {/* Step 1: Materi */}
@@ -119,50 +189,92 @@ export function Level2Content() {
             {/* Step 2: Latihan Kasus */}
             {step === "latihan" && (
                 <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                    <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">Kasus</h2>
-                    <p className="mt-2 font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
-                        {currentCasePrompt}
-                    </p>
+                    <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
+                        Studi kasus
+                    </h2>
 
-                    <Textarea
-                        rows={6}
-                        size="md"
-                        resize="vertical"
-                        value={answerText}
-                        onChange={(e) => setAnswerText(e.target.value)}
-                        placeholder="Tulis jawaban Anda..."
-                        className="mt-4 bg-white"
-                    />
+                    <div className="mt-4">{caseContext}</div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] text-[#6B6B6B]">
-                            Minimal 60 karakter untuk lulus rubrik ({answerText.trim().length}/60)
-                        </span>
-                        <Button
-                            variant="coral"
-                            size="sm"
-                            onPress={() => setIsConfirmOpen(true)}
-                        >
-                            Kirim jawaban
-                        </Button>
+                    <div className="mt-4 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <span className="font-mono text-xs font-bold">
+                                Pertanyaan {caseIndex + 1} dari {caseQuestions.length}
+                            </span>
+                            <span className="font-mono text-xs text-[#6B6B6B]">
+                                {Math.round(
+                                    ((caseIndex + (feedback ? 1 : 0)) /
+                                        caseQuestions.length) *
+                                        100
+                                )}%
+                            </span>
+                        </div>
+
+                        <div className="h-2 overflow-hidden rounded-full bg-[#E5E5E5]">
+                            <div
+                                className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
+                                style={{
+                                    width: `${((caseIndex + (feedback ? 1 : 0)) / caseQuestions.length) * 100}%`,
+                                }}
+                            />
+                        </div>
+
+                        <p className="font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
+                            {activeQuestion}
+                        </p>
+
+                        <Textarea
+                            rows={6}
+                            size="md"
+                            resize="vertical"
+                            value={answerText}
+                            onChange={(e) => setAnswerText(e.target.value)}
+                            placeholder="Tulis jawaban Anda..."
+                            className="bg-white"
+                        />
+
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                            <Button
+                                variant="coral"
+                                size="sm"
+                                onPress={handleSubmitCase}
+                                disabled={!answerText.trim() || isSubmitting}
+                            >
+                                Kirim Jawaban
+                            </Button>
+                        </div>
                     </div>
                 </div>
             )}
 
-            {/* Step 3: Hasil Penilaian AI */}
+            {/* Step 3: Hasil Penilaian */}
             {step === "hasil" && (
                 <div className="space-y-4">
+                    {caseContext}
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                        <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">Kasus</h2>
-                        <p className="mt-2 font-sans text-xs leading-relaxed text-[#262626] sm:text-sm">
-                            {currentCasePrompt}
-                        </p>
+                        <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
+                            Jawaban pertanyaan studi kasus
+                        </h2>
+                        <div className="mt-3 space-y-4">
+                            {caseQuestions.map((question, index) => (
+                                <div
+                                    key={index}
+                                    className="border-t border-[#E5E5E5] pt-3 first:border-t-0 first:pt-0"
+                                >
+                                    <p className="font-sans text-xs font-medium leading-relaxed text-[#262626] sm:text-sm">
+                                        Pertanyaan {index + 1}: {question}
+                                    </p>
+                                    <p className="mt-2 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#6B6B6B] sm:text-sm">
+                                        {answers[index]}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
                     </div>
 
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
                         <div className="mb-4 flex items-center justify-between gap-3">
                             <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                Hasil penilaian AI
+                                Hasil penilaian
                             </h2>
 
                             <Chip
@@ -174,9 +286,10 @@ export function Level2Content() {
                         </div>
 
                         <DataTable
-                            ariaLabel="Tabel rubrik penilaian AI"
+                            ariaLabel="Tabel rubrik penilaian"
                             columns={RUBRIC_COLUMNS}
                             rows={isPassed ? LEVEL2_PASSED_RUBRIC : LEVEL2_FAILED_RUBRIC}
+                            pageSize={5}
                         />
 
                         <p className="mt-3 font-sans text-xs text-[#6B6B6B]">
@@ -216,12 +329,6 @@ export function Level2Content() {
                 </div>
             )}
 
-            <ConfirmModal
-                isOpen={isConfirmOpen}
-                message="Apakah Anda yakin ingin mengirim jawaban?"
-                onCancel={() => setIsConfirmOpen(false)}
-                onConfirm={handleConfirmSubmit}
-            />
         </div>
     );
 }

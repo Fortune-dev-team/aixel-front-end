@@ -1,78 +1,96 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/formfield";
 import type { TeamProfileForm } from "../interfaces";
 
 interface ProfilFormCardProps {
     formData: TeamProfileForm;
     errors: Partial<Record<keyof TeamProfileForm, string>>;
+    isEditing: boolean;
     onChange: (field: keyof TeamProfileForm, value: string) => void;
     onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
-    onSave: () => void;
+    onEdit: () => void;
+    onCancel: () => void;
 }
 
 export function ProfilFormCard({
     formData,
     errors,
+    isEditing,
     onChange,
     onSubmit,
-    onSave,
+    onEdit,
+    onCancel,
 }: ProfilFormCardProps) {
     return (
-        <form
-            onSubmit={onSubmit}
-            noValidate
-            className="w-full max-w-xl rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]"
-        >
-            <div className="space-y-4">
-                <FormField label="Nama" htmlFor="profil-name" error={errors.name}>
-                    <Input
-                        id="profil-name"
+        <div className="w-full rounded-2xl border-2 border-black bg-white p-6 shadow-[4px_4px_0_0_#111111]">
+            <form onSubmit={onSubmit} noValidate>
+                <div className="space-y-4">
+                    <FormField
+                        label="Nama"
                         type="text"
-                        size="sm"
                         value={formData.name}
-                        onChange={(e) => onChange("name", e.target.value)}
+                        onChange={(value) => onChange("name", value)}
                         placeholder="Masukkan nama lengkap"
-                        className="bg-white"
+                        isReadOnly={!isEditing}
+                        isDisabled={!isEditing}
+                        isRequired
+                        errorMessage={isEditing ? errors.name : undefined}
                     />
-                </FormField>
-
-                <FormField label="Email" htmlFor="profil-email" error={errors.email}>
-                    <Input
-                        id="profil-email"
+                    <FormField
+                        label="Email"
                         type="email"
-                        size="sm"
                         value={formData.email}
-                        onChange={(e) => onChange("email", e.target.value)}
+                        onChange={(value) => onChange("email", value)}
                         placeholder="nama@email.com"
-                        className="bg-white"
+                        isReadOnly={!isEditing}
+                        isDisabled={!isEditing}
+                        isRequired
+                        errorMessage={isEditing ? errors.email : undefined}
                     />
-                </FormField>
-
-                <FormField
-                    label="Keterangan proyek"
-                    htmlFor="profil-project-note"
-                    error={errors.projectNote}
-                >
-                    <Input
-                        id="profil-project-note"
+                    <FormField
+                        label="Keterangan proyek"
                         type="text"
-                        size="sm"
                         value={formData.projectNote}
-                        onChange={(e) => onChange("projectNote", e.target.value)}
+                        onChange={(value) => onChange("projectNote", value)}
                         placeholder="Peran · Nama perusahaan atau proyek"
-                        className="bg-white"
+                        isReadOnly={!isEditing}
+                        isDisabled={!isEditing}
+                        isRequired
+                        errorMessage={
+                            isEditing ? errors.projectNote : undefined
+                        }
                     />
-                </FormField>
-            </div>
+                </div>
 
-            <div className="mt-5">
-                <Button variant="coral" size="sm" onPress={onSave}>
-                    Simpan perubahan
-                </Button>
-            </div>
-        </form>
+                <div className="mt-5 flex justify-end gap-2">
+                    {isEditing ? (
+                        <>
+                            <Button
+                                type="button"
+                                variant="white"
+                                size="sm"
+                                onPress={onCancel}
+                            >
+                                Batal
+                            </Button>
+                            <Button type="submit" variant="coral" size="sm">
+                                Simpan
+                            </Button>
+                        </>
+                    ) : (
+                        <Button
+                            type="button"
+                            variant="coral"
+                            size="sm"
+                            onPress={onEdit}
+                        >
+                            Edit
+                        </Button>
+                    )}
+                </div>
+            </form>
+        </div>
     );
 }

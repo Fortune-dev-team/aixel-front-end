@@ -1,7 +1,5 @@
-import { GoalContent } from "@/components/customs/(tim)/goal/goal-content"
+import { GoalContent } from "@/components/customs/(tim)/goal/goal-content";
 
-export default function TeamGoalPage() {
-    return <GoalContent />
+export default function GoalPage() {
+    return <GoalContent />;
 }
-
-//Bismillah bisa

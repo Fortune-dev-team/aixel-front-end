@@ -14,9 +14,26 @@ export function useProfil() {
     const [errors, setErrors] = React.useState<
         Partial<Record<keyof TeamProfileForm, string>>
     >({});
+    const [isEditing, setIsEditing] = React.useState(false);
+    const editSnapshot = React.useRef<TeamProfileForm | null>(null);
     const [attributes] = React.useState<OwnedAttributeItem[]>(
         INITIAL_OWNED_ATTRIBUTES
     );
+
+    const handleEdit = () => {
+        editSnapshot.current = { ...formData };
+        setErrors({});
+        setIsEditing(true);
+    };
+
+    const handleCancel = () => {
+        if (editSnapshot.current) {
+            setFormData(editSnapshot.current);
+        }
+        editSnapshot.current = null;
+        setErrors({});
+        setIsEditing(false);
+    };
 
     const handleFieldChange = (field: keyof TeamProfileForm, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -47,6 +64,8 @@ export function useProfil() {
         }
 
         setErrors({});
+        editSnapshot.current = null;
+        setIsEditing(false);
         toast.success("Perubahan berhasil tersimpan.", { timeout: 4000 });
     };
 
@@ -59,8 +78,10 @@ export function useProfil() {
         formData,
         errors,
         attributes,
+        isEditing,
         handleFieldChange,
         handleSubmit,
-        submitForm,
+        handleEdit,
+        handleCancel,
     };
 }

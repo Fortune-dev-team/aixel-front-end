@@ -9,7 +9,8 @@ interface RejectMentorModalProps {
     isOpen: boolean;
     attributeTitle: string;
     onClose: () => void;
-    onSubmit: (reason: string) => void;
+    onSubmit: (reason: string) => boolean | Promise<boolean>;
+    isSubmitting?: boolean;
 }
 
 export function RejectMentorModal({
@@ -17,13 +18,16 @@ export function RejectMentorModal({
     attributeTitle,
     onClose,
     onSubmit,
+    isSubmitting = false,
 }: RejectMentorModalProps) {
     const [reason, setReason] = React.useState("");
 
     const handleClose = React.useCallback(() => {
+        if (isSubmitting) return;
+
         setReason("");
         onClose();
-    }, [onClose]);
+    }, [isSubmitting, onClose]);
 
     React.useEffect(() => {
         if (!isOpen) return;
@@ -37,10 +41,12 @@ export function RejectMentorModal({
 
     if (!isOpen) return null;
 
-    const handleSubmit = () => {
-        const currentReason = reason;
-        setReason("");
-        onSubmit(currentReason);
+    const handleSubmit = async () => {
+        const trimmedReason = reason.trim();
+        if (!trimmedReason || isSubmitting) return;
+
+        const wasSubmitted = await onSubmit(trimmedReason);
+        if (wasSubmitted) setReason("");
     };
 
     return (
@@ -66,6 +72,7 @@ export function RejectMentorModal({
                     <button
                         type="button"
                         onClick={handleClose}
+                        disabled={isSubmitting}
                         aria-label="Tutup modal penolakan"
                         className="cursor-pointer rounded p-0.5 text-[#0A0A0A] transition-colors hover:bg-black/5"
                     >
@@ -104,11 +111,21 @@ export function RejectMentorModal({
                 </div>
 
                 <div className="mt-5 flex items-center gap-2.5">
-                    <Button variant="white" size="sm" onPress={handleClose}>
+                    <Button
+                        variant="white"
+                        size="sm"
+                        onPress={handleClose}
+                        disabled={isSubmitting}
+                    >
                         Batal
                     </Button>
-                    <Button variant="coral" size="sm" onPress={handleSubmit}>
-                        Kirim penolakan
+                    <Button
+                        variant="coral"
+                        size="sm"
+                        onPress={handleSubmit}
+                        disabled={!reason.trim() || isSubmitting}
+                    >
+                        {isSubmitting ? "Mengirim..." : "Kirim penolakan"}
                     </Button>
                 </div>
             </div>

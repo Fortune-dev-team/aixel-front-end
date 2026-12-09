@@ -161,6 +161,7 @@ export function LevelMandiriContent() {
                                 variant="green"
                                 size="sm"
                                 onPress={() => setApproveTarget(row)}
+                                className="text-white"
                             >
                                 Setujui
                             </Button>

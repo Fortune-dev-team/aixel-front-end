@@ -1,8 +1,12 @@
+"use client"
+
 import React from 'react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button';
+import { useRouter } from "next/navigation";
 
 export default function HeroSection() {
+    const router = useRouter();
     return (
         <section className="py-10 px-4 sm:px-8 lg:py-16 lg:px-16">
             <div className="flex flex-col-reverse items-center gap-8 lg:flex-row lg:justify-between">
@@ -14,7 +18,7 @@ export default function HeroSection() {
                         Aixel membantu anggota tim belajar mandiri, diwawancara rekan yang sudah mahir, lalu menjadi penguji bagi anggota lain.
                     </p>
                     <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-3 sm:gap-4 pt-2">
-                        <Button variant="coral" className="w-full sm:w-auto">
+                        <Button variant="coral" className="w-full sm:w-auto" onPress={() => router.push("/onboarding")}>
                             Mulai tes awal
                         </Button>
                     </div>

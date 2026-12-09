@@ -1,5 +1,5 @@
-import { TesAwalContent } from "@/components/customs/(tim)/tes-awal/tes-awal-content"
+import { redirect } from "next/navigation";
 
-export default function TeamTesAwalPage() {
-    return <TesAwalContent />
+export default function TesAwalPage() {
+    redirect("/team/dashboard");
 }

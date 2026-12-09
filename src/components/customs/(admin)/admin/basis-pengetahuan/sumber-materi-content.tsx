@@ -44,8 +44,9 @@ export function SumberMateriContent() {
     const filtered = atribut ? rows.filter((r) => r.atribut === atribut) : rows;
 
     const ITEMS_PER_PAGE = 5;
-    const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-    const startIndex = (page - 1) * ITEMS_PER_PAGE;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+    const currentPage = Math.min(page, totalPages);
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const paginatedData = filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     const handlePageChange = (newPage: number) => {
@@ -103,7 +104,17 @@ export function SumberMateriContent() {
             setAktif(deleteTarget.id, false);
             toast.success("Sumber materi dinonaktifkan.", { timeout: 4000 });
         } else {
-            setRows((list) => list.filter((r) => r.id !== deleteTarget.id));
+            const nextRows = rows.filter((row) => row.id !== deleteTarget.id);
+            const nextFiltered = atribut
+                ? nextRows.filter((row) => row.atribut === atribut)
+                : nextRows;
+            setRows(nextRows);
+            setPage((current) =>
+                Math.min(
+                    current,
+                    Math.max(1, Math.ceil(nextFiltered.length / ITEMS_PER_PAGE))
+                )
+            );
             toast.success("Sumber materi berhasil dihapus.", { timeout: 4000 });
         }
         setDeleteTarget(null);
@@ -123,15 +134,15 @@ export function SumberMateriContent() {
             label: "Asal atau berkas",
             align: "left",
             render: (row) => (
-				// when implementing, replace with actual link
-				<a href={`materi/${row.id}`}> 
-					<span className="flex items-center gap-2 max-w-44 truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
-						{row.jenis !== "Modul" ? (
-							<Link className="h-2 w-2" />
-						) : null}
-						{row.sumber}
-              		</span>
-				</a>
+                // when implementing, replace with actual link
+                <a href={`materi/${row.id}`}>
+                    <span className="flex items-center gap-2 max-w-44 truncate rounded bg-zinc-300 px-1.5 py-0.5 font-mono text-xs align-middle">
+                        {row.jenis !== "Modul" ? (
+                            <Link className="h-2 w-2" />
+                        ) : null}
+                        {row.sumber}
+                    </span>
+                </a>
             )
         },
         {
@@ -196,43 +207,42 @@ export function SumberMateriContent() {
             <DataTable<MateriItem> ariaLabel="Tabel Sumber Materi" columns={columns} rows={paginatedData} />
 
             {/* Pagination Controls */}
-            <div className="flex justify-end items-center gap-2 pt-2">
-                <button
-                    disabled={page === 1}
-                    onClick={() => handlePageChange(page - 1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === 1
-                            ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    Sebelumnya
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+            {filtered.length > ITEMS_PER_PAGE && (
+                <div className="flex justify-end items-center gap-2 pt-2">
                     <button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
-                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                            page === pageNum
-                                ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                        disabled={currentPage === 1}
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${currentPage === 1
+                                ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
                                 : "bg-white text-black hover:bg-zinc-100"
-                        }`}
+                            }`}
                     >
-                        {pageNum}
+                        Sebelumnya
                     </button>
-                ))}
-                <button
-                    disabled={page === totalPages}
-                    onClick={() => handlePageChange(page + 1)}
-                    className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${
-                        page === totalPages
-                            ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
-                            : "bg-white text-black hover:bg-zinc-100"
-                    }`}
-                >
-                    Berikutnya
-                </button>
-            </div>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <button
+                            key={pageNum}
+                            onClick={() => handlePageChange(pageNum)}
+                            className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${currentPage === pageNum
+                                    ? "bg-[#ff4a1c] text-white shadow-[2px_2px_0_0_#111111]"
+                                    : "bg-white text-black hover:bg-zinc-100"
+                                }`}
+                        >
+                            {pageNum}
+                        </button>
+                    ))}
+                    <button
+                        disabled={currentPage === totalPages}
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        className={`rounded-lg border-2 border-black px-3 py-1.5 font-mono text-xs font-bold transition-all ${currentPage === totalPages
+                                ? "bg-[#d4d4d8] text-zinc-600 cursor-not-allowed opacity-80"
+                                : "bg-white text-black hover:bg-zinc-100"
+                            }`}
+                    >
+                        Berikutnya
+                    </button>
+                </div>
+            )}
 
             <TambahModulModal
                 isOpen={isAddModulOpen}

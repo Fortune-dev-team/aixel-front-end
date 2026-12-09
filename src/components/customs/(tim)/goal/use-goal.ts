@@ -2,25 +2,28 @@
 
 import * as React from "react";
 import { toast } from "@heroui/react";
+import { useCourseProgress } from "../course/use-course-progress";
 import type { GoalAttribute } from "./interfaces";
 
 export function useGoal() {
-    const [activeGoalIds, setActiveGoalIds] = React.useState<string[]>([]);
-    const [goalToDelete, setGoalToDelete] = React.useState<GoalAttribute | null>(null);
+    const { activeGoalIds, addActiveGoal, removeActiveGoal } =
+        useCourseProgress();
+    const [goalToDelete, setGoalToDelete] =
+        React.useState<GoalAttribute | null>(null);
 
-    const handleActivateGoal = (attr: GoalAttribute) => {
-        if (activeGoalIds.includes(attr.id)) {
+    const handleActivateGoal = (attribute: GoalAttribute) => {
+        const added = addActiveGoal(attribute.id);
+        if (!added) {
             toast.danger("Goal gagal ditambahkan.", { timeout: 3500 });
             return;
         }
 
-        setActiveGoalIds((prev) => [...prev, attr.id]);
         toast.success("Goal ditambahkan.", { timeout: 3500 });
     };
 
     const handleConfirmDelete = () => {
         if (!goalToDelete) return;
-        setActiveGoalIds((prev) => prev.filter((id) => id !== goalToDelete.id));
+        removeActiveGoal(goalToDelete.id);
         setGoalToDelete(null);
     };
 

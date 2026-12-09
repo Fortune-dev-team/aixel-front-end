@@ -1,52 +1,80 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Chip, type ChipVariant } from "@/components/ui/Chip";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { LEVEL3_MENTORS } from "./constants";
+import { CertificateDocument } from "../hasil/certificate-document";
+import type { CertificateData } from "../hasil/interfaces";
+import { printCertificateDocument } from "../hasil/print-certificate";
+import {
+    FieldError,
+    Label,
+    ListBox,
+    Select,
+    toast,
+    type Key,
+} from "@heroui/react";
+import {
+    LEVEL3_MENTORS,
+    LEVEL3_SCHEDULE_SLOTS,
+} from "./constants";
 import type {
     CourseMentor,
-    CourseToastState,
     InterviewBooking,
     InterviewStatus,
 } from "./interfaces";
 import { useCourseProgress } from "./use-course-progress";
 import { CourseHeader } from "./widgets/course-header";
-// import { CourseToast } from "./widgets/course-toast";
 
-function formatIndonesianDateTime(rawValue: string): string {
-    if (!rawValue) return "Jumat, 11 Des 2026, 12.12";
-    const parsed = new Date(rawValue);
-    if (Number.isNaN(parsed.getTime())) return rawValue;
+type DebugInterviewStatus = Exclude<InterviewStatus, "selecting">;
 
-    const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const months = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "Mei",
-        "Jun",
-        "Jul",
-        "Agu",
-        "Sep",
-        "Okt",
-        "Nov",
-        "Des",
-    ];
+const DEBUG_BOOKINGS: Record<DebugInterviewStatus, InterviewBooking> = {
+    waiting: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        status: "waiting",
+    },
+    rejected: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        rejectReason:
+            "Mentor tidak dapat menerima pengajuan. Silakan pilih mentor lain dan ajukan kembali.",
+        status: "rejected",
+    },
+    scheduled: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        status: "scheduled",
+    },
+    passed: {
+        mentorId: "dimas-prakoso",
+        mentorName: "Dimas Prakoso",
+        requestedSchedule: "Senin, 7 Des 2026, 09.30",
+        status: "passed",
+    },
+};
 
-    const dayName = days[parsed.getDay()];
-    const dateNum = parsed.getDate();
-    const monthName = months[parsed.getMonth()];
-    const year = parsed.getFullYear();
-    const hours = String(parsed.getHours()).padStart(2, "0");
-    const minutes = String(parsed.getMinutes()).padStart(2, "0");
+const DEBUG_CERTIFICATE: CertificateData = {
+    certificateNumber: "AIX-L3-DEBUG-2026-0001",
+    recipientName: "Alex Santoso",
+    attributeTitle: "Komunikasi",
+    mentorName: "Dimas Prakoso",
+    passedDate: "06 Des 2026",
+    validUntil: "06 Des 2027",
+};
 
-    return `${dayName}, ${dateNum} ${monthName} ${year}, ${hours}.${minutes}`;
+function isInterviewStatus(value: string | null): value is InterviewStatus {
+    return (
+        value === "selecting" ||
+        value === "waiting" ||
+        value === "rejected" ||
+        value === "scheduled" ||
+        value === "passed"
+    );
 }
 
 function getStatusBadge(status: InterviewStatus): { label: string; variant: ChipVariant } | null {
@@ -60,11 +88,6 @@ function getStatusBadge(status: InterviewStatus): { label: string; variant: Chip
             return {
                 label: "Ditolak",
                 variant: "red",
-            };
-        case "reschedule_proposed":
-            return {
-                label: "Perubahan jadwal",
-                variant: "amber",
             };
         case "scheduled":
             return {
@@ -82,74 +105,80 @@ function getStatusBadge(status: InterviewStatus): { label: string; variant: Chip
 }
 
 export function Level3Content() {
-    const router = useRouter();
-    const { selectedGoal, updateLevelStatus } = useCourseProgress();
+    const searchParams = useSearchParams();
+    const { selectedGoal } = useCourseProgress();
+    const requestedDebugStatus = searchParams.get("debugLevel3");
+    const debugStatus =
+        process.env.NODE_ENV === "development" &&
+        isInterviewStatus(requestedDebugStatus)
+            ? requestedDebugStatus
+            : null;
 
     const [selectedMentor, setSelectedMentor] =
         React.useState<CourseMentor | null>(null);
-    const [dateTimeInput, setDateTimeInput] = React.useState("2026-12-11T12:12");
+    const [selectedSlotId, setSelectedSlotId] = React.useState("");
+    const [slotError, setSlotError] = React.useState("");
     const [booking, setBooking] = React.useState<InterviewBooking | null>(null);
-    const [toast, setToast] = React.useState<CourseToastState | null>(null);
-
-    const showToast = React.useCallback(
-        (type: "success" | "error", message: string) => {
-            setToast({ id: Date.now(), type, message });
-        },
-        []
-    );
+    const certificateRef = React.useRef<HTMLDivElement>(null);
+    const activeBooking =
+        debugStatus === "selecting"
+            ? null
+            : debugStatus
+                ? DEBUG_BOOKINGS[debugStatus]
+                : booking;
+    const activeCertificate =
+        debugStatus === "passed"
+            ? { ...DEBUG_CERTIFICATE, attributeTitle: selectedGoal.title }
+            : null;
+    const badge = activeBooking ? getStatusBadge(activeBooking.status) : null;
 
     const handleOpenScheduleModal = (mentor: CourseMentor) => {
         setSelectedMentor(mentor);
+        setSelectedSlotId("");
+        setSlotError("");
+    };
+
+    const handleCloseScheduleModal = () => {
+        setSelectedMentor(null);
+        setSelectedSlotId("");
+        setSlotError("");
+    };
+
+    const handleSelectionChange = (key: Key | null) => {
+        setSelectedSlotId(key ? String(key) : "");
+        setSlotError("");
     };
 
     const handleSubmitSchedule = () => {
         if (!selectedMentor) return;
 
-        if (!dateTimeInput.trim()) {
-            showToast("error", "Gagal mengirim pengajuan.");
+        const selectedSlot = LEVEL3_SCHEDULE_SLOTS.find(
+            (slot) => slot.id === selectedSlotId
+        );
+
+        if (!selectedSlot) {
+            setSlotError("Pilih jadwal wawancara terlebih dahulu.");
             return;
         }
 
-        const formatted = formatIndonesianDateTime(dateTimeInput);
         setBooking({
             mentorId: selectedMentor.id,
             mentorName: selectedMentor.name,
-            requestedSchedule: formatted,
-            proposedSchedule: "Sabtu, 12 Des 2026, 13.13",
+            requestedSchedule: selectedSlot.label,
             rejectReason:
-                "Mentor tidak bisa pada jadwal tersebut karena sedang padat kegiatan. Pilih mentor lain dan tentukan jadwal baru.",
+                "Mentor tidak dapat menerima pengajuan. Silakan pilih mentor lain dan ajukan kembali.",
             status: "waiting",
         });
-        setSelectedMentor(null);
-        showToast("success", "Pengajuan terkirim.");
-    };
-
-    const handleSimulateMentorResponse = (nextStatus: InterviewStatus) => {
-        if (!booking) return;
-        setBooking({ ...booking, status: nextStatus });
-        if (nextStatus === "passed") {
-            updateLevelStatus(selectedGoal.id, 3, "passed");
-        }
-    };
-
-    const handleAcceptProposedSchedule = () => {
-        if (!booking) return;
-        setBooking({
-            ...booking,
-            requestedSchedule: booking.proposedSchedule ?? booking.requestedSchedule,
-            status: "scheduled",
+        handleCloseScheduleModal();
+        toast.success("Pengajuan terkirim.", {
+            timeout: 4000,
         });
     };
 
-    const handleOpenRescheduleFromProposal = () => {
-        if (!booking) return;
-        const mentor =
-            LEVEL3_MENTORS.find((m) => m.id === booking.mentorId) ??
-            LEVEL3_MENTORS[0];
-        setSelectedMentor(mentor);
+    const handleDownloadCertificate = () => {
+        if (!activeCertificate || !certificateRef.current) return;
+        printCertificateDocument(certificateRef.current, activeCertificate);
     };
-
-    const badge = booking ? getStatusBadge(booking.status) : null;
 
     return (
         <div className="w-full">
@@ -160,7 +189,7 @@ export function Level3Content() {
             />
 
             {/* State 1: Daftar Mentor */}
-            {!booking ? (
+            {!activeBooking ? (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {LEVEL3_MENTORS.map((mentor) => (
                         <div
@@ -192,7 +221,7 @@ export function Level3Content() {
                 /* State 2 - 6: Kartu Status Pengajuan Wawancara */
                 <div className="space-y-4">
                     <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-                        {booking.status === "passed" ? (
+                        {activeBooking.status === "passed" ? (
                             <div>
                                 <div className="flex justify-end">
                                     {badge && (
@@ -202,30 +231,35 @@ export function Level3Content() {
                                     )}
                                 </div>
 
-                                <div className="py-6 text-center">
-                                    <p className="font-sans text-xs text-[#6B6B6B] sm:text-sm">
-                                        Level 3 sudah lulus. Sertifikat ada di halaman Hasil.
-                                    </p>
-                                    <div className="mt-4 flex justify-center">
-                                        <Button
-                                            variant="coral"
-                                            size="sm"
-                                            onPress={() => router.push("/team/hasil")}
-                                        >
-                                            Lihat hasil
-                                        </Button>
+                                {activeCertificate && (
+                                    <div className="flex flex-col gap-4 mt-4">
+                                        <CertificateDocument
+                                            ref={certificateRef}
+                                            certificate={activeCertificate}
+                                        />
+
+                                        {/* Tombol unduh */}
+                                        <div className="mt-4 flex justify-end print:hidden">
+                                            <Button
+                                                variant="coral"
+                                                size="sm"
+                                                onPress={handleDownloadCertificate}
+                                            >
+                                                Unduh Sertifikat
+                                            </Button>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         ) : (
                             <div>
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                                            {booking.mentorName}
+                                            {activeBooking.mentorName}
                                         </h2>
                                         <p className="mt-1 font-sans text-xs text-[#262626]">
-                                            Jadwal yang Anda ajukan: {booking.requestedSchedule}
+                                            Jadwal yang Anda ajukan: {activeBooking.requestedSchedule}
                                         </p>
                                     </div>
 
@@ -236,16 +270,16 @@ export function Level3Content() {
                                     )}
                                 </div>
 
-                                {booking.status === "waiting" && (
+                                {activeBooking.status === "waiting" && (
                                     <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
                                         Menunggu jawaban mentor.
                                     </p>
                                 )}
 
-                                {booking.status === "rejected" && (
+                                {activeBooking.status === "rejected" && (
                                     <>
                                         <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
-                                            {booking.rejectReason}
+                                            {activeBooking.rejectReason}
                                         </p>
                                         <div className="mt-4">
                                             <Button
@@ -259,68 +293,13 @@ export function Level3Content() {
                                     </>
                                 )}
 
-                                {booking.status === "reschedule_proposed" && (
-                                    <>
-                                        <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
-                                            Mentor tidak bisa pada jadwal tersebut dan mengajukan perubahan ke{" "}
-                                            {booking.proposedSchedule}.
-                                        </p>
-                                        <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                                            <Button
-                                                variant="green"
-                                                size="sm"
-                                                onPress={handleAcceptProposedSchedule}
-                                            >
-                                                Terima jadwal baru
-                                            </Button>
-                                            <Button
-                                                variant="white"
-                                                size="sm"
-                                                onPress={handleOpenRescheduleFromProposal}
-                                            >
-                                                Ubah jadwal
-                                            </Button>
-                                        </div>
-                                    </>
-                                )}
-
-                                {booking.status === "scheduled" && (
+                                {activeBooking.status === "scheduled" && (
                                     <p className="mt-2 font-sans text-xs text-[#6B6B6B]">
-                                        Mentor menyetujui jadwal, {booking.requestedSchedule}. Hasil muncul setelah mentor mengisi penilaian.
+                                        Mentor menyetujui jadwal, {activeBooking.requestedSchedule}. Hasil muncul setelah mentor mengisi penilaian.
                                     </p>
                                 )}
                             </div>
                         )}
-                    </div>
-
-                    {/* Simulasi status mentor */}
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#0A0A0A]/40 bg-[#FDFCFA] px-3.5 py-2.5">
-                        <span className="font-mono text-[11px] font-semibold text-[#525252]">
-                            Simulasi respon mentor:
-                        </span>
-                        {(
-                            [
-                                { key: "waiting", label: "Menunggu" },
-                                { key: "rejected", label: "Ditolak" },
-                                { key: "reschedule_proposed", label: "Perubahan jadwal" },
-                                { key: "scheduled", label: "Dijadwalkan" },
-                                { key: "passed", label: "Lulus" },
-                            ] as const
-                        ).map((item) => (
-                            <button
-                                key={item.key}
-                                type="button"
-                                onClick={() => handleSimulateMentorResponse(item.key)}
-                                className={cn(
-                                    "cursor-pointer rounded border px-2 py-0.5 font-mono text-[11px] transition-colors",
-                                    booking.status === item.key
-                                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
-                                        : "border-[#0A0A0A]/30 bg-white text-[#0A0A0A] hover:bg-[#EFEFEB]"
-                                )}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
                     </div>
                 </div>
             )}
@@ -332,7 +311,7 @@ export function Level3Content() {
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="modal-jadwal-title"
-                    onClick={() => setSelectedMentor(null)}
+                    onClick={handleCloseScheduleModal}
                 >
                     <div
                         className="w-full max-w-md rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[4px_4px_0_0_#0A0A0A]"
@@ -347,7 +326,7 @@ export function Level3Content() {
                             </h2>
                             <button
                                 type="button"
-                                onClick={() => setSelectedMentor(null)}
+                                onClick={handleCloseScheduleModal}
                                 aria-label="Tutup modal jadwal"
                                 className="cursor-pointer rounded p-0.5 text-[#0A0A0A] transition-colors hover:bg-black/5"
                             >
@@ -372,23 +351,52 @@ export function Level3Content() {
                         </p>
 
                         <div className="mt-4">
-                            <FormField label="Tanggal dan jam" htmlFor="jadwal-datetime">
-                                <Input
-                                    id="jadwal-datetime"
-                                    type="datetime-local"
-                                    size="sm"
-                                    value={dateTimeInput}
-                                    onChange={(e) => setDateTimeInput(e.target.value)}
-                                    className="bg-white"
-                                />
-                            </FormField>
+                            <Select
+                                aria-label="Pilih Jadwal"
+                                placeholder="Pilih slot jadwal..."
+                                selectedKey={selectedSlotId || null}
+                                onSelectionChange={handleSelectionChange}
+                                isInvalid={Boolean(slotError)}
+                                className="flex w-full flex-col gap-1.5"
+                            >
+                                <Label className="font-mono text-xs font-medium text-[#0A0A0A]">
+                                    Pilih Jadwal
+                                </Label>
+
+                                <Select.Trigger className="flex h-9 w-full cursor-pointer items-center justify-between rounded-lg border-[1.5px] border-[#0A0A0A] bg-[#FDFCFA] px-3 font-sans text-xs text-[#0A0A0A] outline-none focus-visible:shadow-[2px_2px_0px_#FF5722]">
+                                    <Select.Value className="truncate text-left data-[placeholder=true]:text-[#737373]" />
+                                    <Select.Indicator className="size-3.5 shrink-0 text-[#0A0A0A]" />
+                                </Select.Trigger>
+
+                                <Select.Popover className="z-[60] min-w-[var(--trigger-width)] rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-1 text-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] outline-none">
+                                    <ListBox className="flex max-h-56 flex-col gap-0.5 overflow-y-auto outline-none">
+                                        {LEVEL3_SCHEDULE_SLOTS.map((slot) => (
+                                            <ListBox.Item
+                                                key={slot.id}
+                                                id={slot.id}
+                                                textValue={slot.label}
+                                                className="flex cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 font-sans text-xs text-[#0A0A0A] outline-none hover:bg-[#EFEFEB] data-[focused=true]:bg-[#EFEFEB] data-[selected=true]:bg-[#FF5722] data-[selected=true]:font-medium data-[selected=true]:text-[#FDFCFA]"
+                                            >
+                                                {slot.label}
+                                                <ListBox.ItemIndicator />
+                                            </ListBox.Item>
+                                        ))}
+                                    </ListBox>
+                                </Select.Popover>
+
+                                {slotError && (
+                                    <FieldError className="font-sans text-[11px] font-medium text-[#DC2626]">
+                                        {slotError}
+                                    </FieldError>
+                                )}
+                            </Select>
                         </div>
 
                         <div className="mt-5 flex items-center gap-2.5">
                             <Button
                                 variant="white"
                                 size="sm"
-                                onPress={() => setSelectedMentor(null)}
+                                onPress={handleCloseScheduleModal}
                             >
                                 Batal
                             </Button>
@@ -404,7 +412,6 @@ export function Level3Content() {
                 </div>
             )}
 
-            {/* <CourseToast toast={toast} onDismiss={() => setToast(null)} /> */}
         </div>
     );
 }

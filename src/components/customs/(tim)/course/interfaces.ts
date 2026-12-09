@@ -27,6 +27,14 @@ export interface QuizQuestion {
     correctOptionId: string;
 }
 
+export interface Level2CaseSet {
+    id: string;
+    title: string;
+    scope: string;
+    scenario: string;
+    questions: string[];
+}
+
 export interface CaseRubricRow {
     id: string;
     kriteria: string;
@@ -42,11 +50,15 @@ export interface CourseMentor {
     quotaLabel: string;
 }
 
+export interface CourseScheduleSlot {
+    id: string;
+    label: string;
+}
+
 export type InterviewStatus =
     | "selecting"
     | "waiting"
     | "rejected"
-    | "reschedule_proposed"
     | "scheduled"
     | "passed";
 
@@ -54,7 +66,6 @@ export interface InterviewBooking {
     mentorId: string;
     mentorName: string;
     requestedSchedule: string;
-    proposedSchedule?: string;
     rejectReason?: string;
     status: InterviewStatus;
 }

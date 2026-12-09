@@ -1,5 +1,4 @@
 export type LevelStatus = "Belum" | "Terkunci" | "Terbuka" | "Lulus"
-export type DashboardDemoState = "empty" | "started" | "completed"
 
 export interface GoalProgressRow {
     id: string

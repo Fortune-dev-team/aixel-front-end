@@ -7,8 +7,8 @@ import type { GoalAttribute } from "../interfaces";
 interface GoalCardProps {
     attribute: GoalAttribute;
     isActive: boolean;
-    onActivate: (attr: GoalAttribute) => void;
-    onRequestDelete: (attr: GoalAttribute) => void;
+    onActivate: (attribute: GoalAttribute) => void;
+    onRequestDelete: (attribute: GoalAttribute) => void;
 }
 
 export function GoalCard({
@@ -24,26 +24,22 @@ export function GoalCard({
                     <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
                         {attribute.title}
                     </h2>
-
                     {isActive && (
                         <Chip variant="blue" className="shrink-0">
                             Goal aktif
                         </Chip>
                     )}
                 </div>
-
                 <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
                     {attribute.category}
                 </p>
             </div>
-
             <div className="mt-4">
                 {isActive ? (
                     <Button
                         variant="white"
                         size="sm"
                         onPress={() => onRequestDelete(attribute)}
-                        className="cursor-pointer"
                     >
                         Hapus goal
                     </Button>
@@ -52,7 +48,7 @@ export function GoalCard({
                         variant="coral"
                         size="sm"
                         onPress={() => onActivate(attribute)}
-                        className="cursor-pointer text-[#0A0A0A]"
+                        className="text-[#0A0A0A]"
                     >
                         Jadikan goal
                     </Button>

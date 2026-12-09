@@ -2,14 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { AnswerOption } from "@/components/ui/answer-option";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/Chip";
 import { RadioGroup } from "@/components/ui/radio-field";
 import { StepBadge } from "@/components/ui/stepbadge";
-import { LEVEL1_QUIZ_SETS } from "./constants";
+import { AnswerFeedbackModal } from "./widgets/answer-feedback-modal";
+import { LEVEL1_QUIZ_BY_GOAL } from "./constants";
 import { useCourseProgress } from "./use-course-progress";
-import { ConfirmModal } from "./widgets/confirm-modal";
 import { CourseHeader } from "./widgets/course-header";
 
 type Level1Step = "materi" | "latihan" | "hasil";
@@ -19,9 +20,7 @@ export function Level1Content() {
   const { selectedGoal, progress, updateLevelStatus } = useCourseProgress();
 
   const [step, setStep] = React.useState<Level1Step>("materi");
-  const [quizSetIndex, setQuizSetIndex] = React.useState(0);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
-  const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
   const [scoreResult, setScoreResult] = React.useState<{
     correct: number;
     total: number;
@@ -29,7 +28,24 @@ export function Level1Content() {
     passed: boolean;
   } | null>(null);
 
-  const questions = LEVEL1_QUIZ_SETS[quizSetIndex % LEVEL1_QUIZ_SETS.length];
+  type AnswerFeedback = "correct" | "incorrect" | null;
+
+  const [feedback, setFeedback] = React.useState<AnswerFeedback>(null);
+
+  const questions =
+    LEVEL1_QUIZ_BY_GOAL[selectedGoal.id] ??
+    LEVEL1_QUIZ_BY_GOAL["problem-solving"];
+  const [questionIndex, setQuestionIndex] = React.useState(0);
+
+  const currentQuestion = questions[questionIndex];
+  const isLastQuestion = questionIndex === questions.length - 1;
+
+  const handleCheckAnswer = () => {
+    if (!answers[currentQuestion.id] || feedback) return;
+
+    const isCorrect = answers[currentQuestion.id] === currentQuestion.correctOptionId;
+    setFeedback(isCorrect ? "correct" : "incorrect");
+  };
 
   const handleStartQuiz = () => {
     if (progress.level1 === "active") {
@@ -38,27 +54,43 @@ export function Level1Content() {
     setStep("latihan");
   };
 
-  const handleConfirmSubmit = () => {
-    setIsConfirmOpen(false);
+  const handleFinishQuiz = () => {
     const total = questions.length;
+
     const correct = questions.filter(
       (q) => answers[q.id] === q.correctOptionId
     ).length;
+
     const percentage = Math.round((correct / total) * 100);
     const passed = percentage >= 60;
 
     setScoreResult({ correct, total, percentage, passed });
+
     if (passed) {
       updateLevelStatus(selectedGoal.id, 1, "passed");
     }
+
     setStep("hasil");
   };
 
+  const handleContinue = () => {
+    if (!feedback) return;
+
+    setFeedback(null);
+
+    if (isLastQuestion) {
+      handleFinishQuiz();
+    } else {
+      setQuestionIndex((prev) => prev + 1);
+    }
+  };
+
   const handleRetryNewQuestions = () => {
-    setQuizSetIndex((prev) => prev + 1);
     setAnswers({});
+    setQuestionIndex(0);
     setScoreResult(null);
     setStep("latihan");
+    setFeedback(null);
   };
 
   const headerTitle =
@@ -71,7 +103,7 @@ export function Level1Content() {
       ? "Ringkasan materi dan buka sumber asli, lalu lanjut ke latihan."
       : step === "latihan"
         ? "Jawab soal dari materi yang sudah Anda baca. Tidak ada batas waktu."
-        : "Ringkasan materi dan sumber asli, lalu latihan dan penilaian.";
+        : "Hasil latihan dan penilaian.";
 
   return (
     <div className="w-full">
@@ -79,6 +111,18 @@ export function Level1Content() {
         title={headerTitle}
         subtitle={headerSubtitle}
         backHref="/team/course"
+      />
+
+      <AnswerFeedbackModal
+        isOpen={Boolean(feedback)}
+        title={feedback === "correct" ? "Mantap!" : "Belum tepat!"}
+        description={
+          feedback === "correct"
+            ? "Jawabanmu tepat."
+            : "Tidak apa-apa, tetap semangat!"
+        }
+        tone={feedback === "correct" ? "success" : "danger"}
+        onContinue={handleContinue}
       />
 
       {step === "materi" && (
@@ -122,42 +166,79 @@ export function Level1Content() {
           </h2>
 
           <div className="mt-4 space-y-6">
-            {questions.map((q) => (
-              <div key={q.id} className="space-y-2.5">
+            <div className="mt-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold">
+                  Soal {questionIndex + 1} dari {questions.length}
+                </span>
+                <span className="font-mono text-xs text-[#6B6B6B]">
+                  {Math.round(
+                    ((questionIndex + (feedback ? 1 : 0)) / questions.length) *
+                      100
+                  )}
+                  %
+                </span>
+              </div>
+
+              <div className="h-2 overflow-hidden rounded-full bg-[#E5E5E5]">
+                <div
+                  className="h-full rounded-full bg-[#FF5722] transition-all duration-300"
+                  style={{
+                    width: `${
+                      ((questionIndex + (feedback ? 1 : 0)) /
+                        questions.length) *
+                      100
+                    }%`,
+                  }}
+                />
+              </div>
+
+              <div className="space-y-2.5">
                 <div className="flex items-start gap-2.5">
-                  <StepBadge step={q.number} size="sm" className="shrink-0" />
+                  <StepBadge step={questionIndex + 1} size="sm" />
                   <p className="font-mono text-xs font-bold text-[#0A0A0A] sm:text-sm">
-                    {q.question}
+                    {currentQuestion.question}
                   </p>
                 </div>
 
                 <RadioGroup
-                  aria-label={q.question}
-                  value={answers[q.id] ?? ""}
+                  aria-label={currentQuestion.question}
+                  value={answers[currentQuestion.id] ?? ""}
                   onValueChange={(val) =>
-                    setAnswers((prev) => ({ ...prev, [q.id]: val }))
+                    setAnswers((prev) => ({
+                      ...prev,
+                      [currentQuestion.id]: val,
+                    }))
                   }
                   className="gap-3"
                 >
-                  {q.options.map((opt) => (
+                  {currentQuestion.options.map((opt) => (
                     <AnswerOption
                       key={opt.id}
                       value={opt.id}
                       label={opt.label}
+                      className={
+                        feedback && opt.id === currentQuestion.correctOptionId
+                          ? "bg-[#E8F5E9] shadow-[3px_3px_0px_#4CAF50]"
+                          : feedback &&
+                              answers[currentQuestion.id] === opt.id
+                            ? "bg-[#FEE2E2] shadow-[3px_3px_0px_#EF4444]"
+                            : undefined
+                      }
                     />
                   ))}
                 </RadioGroup>
               </div>
-            ))}
+            </div>
           </div>
-
           <div className="mt-6 flex justify-end">
             <Button
               variant="coral"
               size="sm"
-              onPress={() => setIsConfirmOpen(true)}
+              onPress={handleCheckAnswer}
+              disabled={!answers[currentQuestion.id] || Boolean(feedback)}
             >
-              Kirim jawaban
+              Periksa Jawaban
             </Button>
           </div>
         </div>
@@ -166,44 +247,33 @@ export function Level1Content() {
       {step === "hasil" && scoreResult && (
         <div className="space-y-4">
           <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
-            <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-              Ringkasan materi
-            </h2>
-            <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-              Dokumen bacaan pengembangan yang disiapkan admin, bukan dari internet.
-            </p>
-
-            <div className="mt-4 flex flex-col justify-between gap-3 rounded-lg border-2 border-[#0A0A0A] bg-[#FDFCFA] px-4 py-3 sm:flex-row sm:items-center">
-              <span className="font-mono text-xs font-medium text-[#0A0A0A]">
-                Dasar Presentasi Efektif · Video
-              </span>
-              <Button
-                variant="black"
-                size="sm"
-                onPress={() =>
-                  window.open("https://www.youtube.com", "_blank", "noopener,noreferrer")
-                }
-              >
-                Buka sumber
-              </Button>
-            </div>
-          </div>
-
-          <div className="rounded-xl border-2 border-[#0A0A0A] bg-[#FDFCFA] p-5 shadow-[3px_3px_0_0_#0A0A0A]">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
-                  Hasil penilaian
-                </h2>
-                <p className="mt-1 font-sans text-xs font-medium text-[#262626]">
-                  Benar {scoreResult.correct} dari {scoreResult.total} (
-                  {scoreResult.percentage}%). Minimum lulus 60%.
-                </p>
-                {!scoreResult.passed && (
-                  <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
-                    Tidak ada batas pengulangan. Jawaban untuk Level 1 tidak bisa diulang lagi dengan soal yang sama.
+              <div className="flex items-start gap-3">
+                <Image
+                  src={
+                    scoreResult.passed
+                      ? "/assets/mascot/Maskot-cheer.png"
+                      : "/assets/mascot/Maskot-sad.png"
+                  }
+                  alt=""
+                  width={333}
+                  height={426}
+                  className="h-14 w-14 shrink-0 object-contain"
+                />
+                <div>
+                  <h2 className="font-mono text-sm font-bold text-[#0A0A0A]">
+                    Hasil penilaian
+                  </h2>
+                  <p className="mt-1 font-sans text-xs font-medium text-[#262626]">
+                    Benar {scoreResult.correct} dari {scoreResult.total} (
+                    {scoreResult.percentage}%). Minimum lulus 60%.
                   </p>
-                )}
+                  {!scoreResult.passed && (
+                    <p className="mt-1 font-sans text-xs text-[#6B6B6B]">
+                      Tidak ada batas pengulangan. Jawaban untuk Level 1 tidak bisa diulang lagi dengan soal yang sama.
+                    </p>
+                  )}
+                </div>
               </div>
 
               <Chip
@@ -245,12 +315,6 @@ export function Level1Content() {
         </div>
       )}
 
-      <ConfirmModal
-        isOpen={isConfirmOpen}
-        message="Apakah Anda yakin ingin mengirim jawaban?"
-        onCancel={() => setIsConfirmOpen(false)}
-        onConfirm={handleConfirmSubmit}
-      />
     </div>
   );
 }

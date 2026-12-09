@@ -103,6 +103,7 @@ export function GoalProgressTable({
                     ariaLabel="Posisi level per goal"
                     columns={columns}
                     rows={rows}
+                    pageSize={5}
                     className="w-full"
                 />
             )}
